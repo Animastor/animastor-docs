@@ -6,6 +6,28 @@ All notable changes to Animastor are documented here.
 
 ## 2026-11-29
 
+### Придуманные паспорта, этап 1 (ветки `feat/imagined-passports`, не влиты, не выкачены)
+
+- **Решение владельца 27.11:** лучше придуманный герой, чем отсутствующий. Значимый герой без описанной внешности
+  получает паспорт: внешность ищется дальше по книге (короткая книга ≤ 40 000 символов — один проход по всему тексту
+  на книгу; большая — разведка на героя: окно → конец главы + следующая глава, ≤ 25 000, модели — только отрывки
+  ±300 вокруг упоминаний, ≤ 6 на героя, ≤ 16 000 символов на вызов), иначе придумывается по эпохе / стране / стилю, роли и признакам. Шаг — в окне анализа до
+  `stepCreateScenes`; GPU не участвует.
+- **Порог «не массовка»** (детерминированно): роль protagonist/antagonist/supporting, или ≥ 3 упоминаний, или ≥ 2
+  реплик; не generic/placeholder; ≤ 4 новых придуманных героя за окно. Счёт упоминаний — Snowball-стеммер (своя
+  реализация, без зависимостей) + падежные окончания.
+- **Формат:** `passport.provenance` (`origin: text | imagined | web | user`, `basis`, `quote`, `chapter_id`,
+  `scene_id`, `unit_id`, `source_offset`, `confidence`) — `VBOOK_FORMAT_V4.md` §4, схема
+  `architecture/schemas/animastor.character-1.schema.json` (`$defs.provenanceEntry`). Кэш поиска —
+  `book.json` `analysis.imagined_passports`.
+- **Флаг книги** `imagined_passports` в layer-config (PG `book_layer_config`), по умолчанию `true`; `false` —
+  прежнее поведение (промпт персонажей побайтно прежний). Аддитивное поле `GET/PUT /book/:id/layer-config`;
+  фронты не меняются (BACKEND-ONLY, `ANDROID_WEB_PARITY.md`).
+- **Голос:** придуманный говорящий герой получает `timbre/manner` обычным шагом голоса по признакам из текста.
+- **Пакеты (подняты, не опубликованы):** `@animastor/vbook-runtime` 0.7.0, `@animastor/ai-analysis` 0.3.0.
+- Нормативно — `architecture/VBOOK_FORMAT_V4.md` §4b; `05-frontend/HERO_CARD.md` §7 (этап 1 без UI).
+  Отчёт: `reports/2026-11-27/imagined-passports-stage1.md`.
+
 ### Release — legacy-оркестрация удалена (backend `deploy-4dfc6c3`, hub v0.4.1)
 
 - **Merge:** backend `4dfc6c3` (ветка `a9bee4b`, approve `e346dd6`), web `788f9bb` (ветка `471738a`),
@@ -29,6 +51,8 @@ All notable changes to Animastor are documented here.
   (`5010653a…`).
 - **Фронты:** web `788f9bb`, APK 0.3.8 (21), docs `0e067bd` — выложены; отчёт
   `reports/2026-11-29/remove-legacy-orchestration-release.md`.
+
+---
 
 ## 2026-11-28
 

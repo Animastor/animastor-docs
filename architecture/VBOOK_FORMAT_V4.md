@@ -84,7 +84,10 @@ source.txt               необязателен (исходный текст �
   "schema": "animastor.character/1",
   "id": "yura", "name": "Юра", "role": "protagonist",
   "aliases": ["Юрий"],
-  "passport": { "appearance": "…", "clothes": "…", "video_tokens": ["man"] },
+  "passport": { "appearance": "…", "clothes": "…", "video_tokens": ["man"],
+                "provenance": { "appearance": { "origin": "text", "basis": "explicit", "quote": "…", "source_offset": 1234 },
+                                "clothes": { "origin": "imagined", "basis": "inferred" },
+                                "video_tokens": { "origin": "imagined", "basis": "inferred" } } },
   "voice": {
     "timbre": "…", "manner": "…",
     "reference": { "file": "voices/yura/ref_02.wav", "sha256": "…", "ref_text": "…", "source": "designed",
@@ -104,6 +107,7 @@ source.txt               необязателен (исходный текст �
 | `role` | нет | свободный текст; `narrator` зарезервировано за диктором | нет |
 | `aliases` | нет | как автор называет героя в тексте (бывший `mentions.json`, §7) | анализ (сопоставление героев) |
 | `passport` | нет | базовая внешность: `appearance`, `clothes`, `video_tokens` (массив 1–4) | картинки, видео |
+| `passport.provenance` | нет | откуда каждое поле паспорта (§4b): `{appearance\|clothes\|video_tokens: {origin, basis?, quote?, chapter_id?, scene_id?, unit_id?, source_offset?, confidence?}}` | нет |
 | `looks` | нет | именованные облики — перекрытия паспорта (§4a) | картинки, видео |
 | `voice` | нет | `timbre`, `manner`, `reference` (§5) | аудио |
 | `behaviour.profile` | нет | характер: `baseline`, `quirks`, `reactions` | нет (ассистент) |
@@ -124,6 +128,16 @@ source.txt               необязателен (исходный текст �
 **Диктор.** Id фиксирован — `narrator`; `role: "narrator"` обязателен у него и запрещён у остальных. Файл создаётся
 импортом TXT и созданием пустой книги. Удалить диктора нельзя (409 `narrator_required`). Резервное чтение
 `bible.narrator.voice.instruction` (`audio/segments.js`) удаляется.
+
+**Провенанс паспорта** (`passport.provenance`, необязательный, с 29.11 — `vbook-runtime` 0.7.0). На каждое поле
+паспорта — запись `{ origin, basis?, quote?, chapter_id?, scene_id?, unit_id?, source_offset?, confidence? }`:
+`origin` — `text` (из текста книги) | `imagined` (придумано анализом, §4b) | `web` (веб-источник, будущее) | `user`
+(правка человека, будущее); `basis` — `explicit` | `inferred` (как у `look.evidence`); `quote` ≤ 1000 символов —
+дословная цитата текста; `source_offset` — целое ≥ 0, смещение цитаты в `source.txt`; `confidence` — 0..1.
+`origin` обязателен, остальное — по наличию. Нет блока или нет записи поля — поле из текста (книги до 29.11 и книги
+с выключенным флагом). На генерацию провенанс не влияет: резолвер облика (§4a.5) и `scene.resolved_looks` читают
+только три поля. Ручной валидатор (`character-validator.cjs`) и JSON Schema (`schemas/animastor.character-1.schema.json`,
+`$defs.provenanceEntry`) совпадают; лишние ключи в записи — `unknown_key`.
 
 **Неизвестные ключи** сохраняются при чтении и записи, валидатор сообщает о них предупреждением `unknown_key`
 (опечатка в ручной правке видна, новая версия формата не ломает старый сервер).
@@ -285,6 +299,84 @@ status: "suggested" | "accepted"}`:
 - карточка показывает его с цитатой; «Принять» ставит `accepted` и назначает на главы и сцены от места цитаты;
   «Отклонить» удаляет;
 - запуск поиска — явная команда пользователя, отдельным шагом анализа, после стабилизации v4.
+
+---
+
+## 4b. Придуманные паспорта (этап 1, 29.11)
+
+**Решение владельца (27.11):** лучше придуманный герой, чем отсутствующий. Значимый герой, чью внешность текст не
+описывает, получает паспорт: сначала внешность ищется дальше по книге, и только если её нет — придумывается по
+эпохе / стране / стилю книги, роли и признакам героя. Генерацию (GPU) ничто здесь не запускает — это анализ текста.
+Разведка: `reports/2026-11-27/character-imagined-passports-recon.md`; отчёт этапа 1:
+`reports/2026-11-27/imagined-passports-stage1.md`.
+
+**Флаг книги** — `imagined_passports` в layer-config книги (PG `book_layer_config.config`, рядом с `analysis_mode`
+и `chunk_size`; `DEFAULTS` + clamp в `backend/src/services/layer-config.js`), **по умолчанию `true`**; меняет только
+boolean, иначе значение сохраняется. Читается в каждом окне (`layerConfig.get(bookId)`, без Redis); виден и
+меняется через существующий `GET/PUT /api/v1/book/:id/layer-config` (поле аддитивное, фронты пока не показывают —
+BACKEND-ONLY, `ANDROID_WEB_PARITY.md` «Решения»). `false` — поведение до 29.11: промпт персонажей побайтно прежний,
+шаги поиска и придумывания не запускаются, провенанс не пишется.
+
+**Где в окне.** После извлечения персонажей и канонических id, **до** слияния реестра и до `stepCreateScenes`:
+новый герой попадает в реестр и в `scene.participants` этого же окна, затем голоса, сцены и запись файла героя.
+
+1. **Кандидаты.** При `true` промпт `characters.md` (блок между маркерами `imagined_passports`) просит модель
+   перечислить ещё и именованных / устойчиво обозначенных людей окна **без** описанной внешности:
+   `appearance: null`, `role`, `attributes` (`sex`, `age`, `social`, `kinship`, `character` — только из текста),
+   `evidence` (дословные реплики/упоминания), и дать `appearance_quote` описанным. Запрет «NEVER invent placeholder
+   descriptions» действует: на этом шаге модель ничего не придумывает. Известные герои книги кандидатами не
+   становятся.
+2. **Порог «не массовка»** (хост, детерминированно, `vbook-runtime/imagined-passports`): `role` ∈ {protagonist,
+   antagonist, supporting} **или** упоминаний ≥ 3 **или** реплик ≥ 2 в просмотренном тексте (окно + разведка, у
+   короткой книги — весь текст); имя не generic/placeholder. Упоминания — имя + алиасы, слова целиком, русский
+   Snowball-стеммер + падежные окончания («Иван» ≠ «Иванов»), соседние части имени — одно упоминание. Реплики —
+   абзацы с тире/кавычкой, чья атрибуция (текст вне речи) называет героя, или после «Имя сказал:»; плюс реплики из
+   `evidence`, найденные в тексте. Не больше `MAX_NEW_IMAGINED_PER_WINDOW` = **4** новых героев за окно (по роли,
+   затем по упоминаниям + репликам); остальные — `deferred`, вернутся в следующем окне. Отсеянные — как раньше:
+   естественное обозначение в сцене, голос диктора.
+3. **Поиск внешности в тексте.**
+   - *Короткий текст* (весь `source.txt` ≤ `SHORT_TEXT_CHARS` = **40 000**): один проход модели по всему тексту —
+     список людей с описанной внешностью; один раз на книгу, кэш по sha256 источника.
+   - *Большая книга*: разовая разведка на героя — от начала окна до конца текущей главы + следующая глава, не больше
+     `SCOUT_MAX_CHARS` = **25 000**; модель получает только отрывки ±`EXCERPT_RADIUS` = **300** символов вокруг
+     упоминаний: слитый отрывок ≤ `MAX_EXCERPT_CHARS` = 900, не больше `MAX_EXCERPTS_PER_HERO` = 6 на героя
+     (сначала — вне окна, которое модель уже прочла). Один вызов на пачку героев окна; пачка больше
+     `SCOUT_CALL_MAX_CHARS` = 16 000 символов отрывков делится на несколько вызовов. Ответ — найдена ли внешность
+     (цитата).
+     Кэш на героя по sha256 просмотренного диапазона; пока окно внутри этого диапазона и текст не менялся, модель
+     не спрашивается повторно. Сбой вызова не кэшируется.
+   - Найденная внешность **обязана** цитировать текст: цитата, которой нет в тексте (в отрывках, что видела модель),
+     — «не найдено».
+4. **Придумывание.** Для оставшихся — один вызов на пачку (`ai/rules/imagined_passport.md`): `appearance`,
+   `clothes`, `video_tokens` по `epoch`, `country`, `render_rules.style`, роли и признакам, не противореча
+   известному (найденное в тексте поле сохраняется, придумывается только недостающее). Без сюжетных указаний и без
+   отсылок к экранизациям. Сбой — герой в этом окне не создаётся (поведение до 29.11).
+5. **Провенанс** (§4): найденное — `{origin: "text", basis: "explicit", quote, source_offset}`; придуманное —
+   `{origin: "imagined", basis: "inferred"}`; `video_tokens`, выведенные из текста, — `{origin: "text", basis:
+   "inferred"}`. Описанные окном герои тоже получают `origin: "text"` (цитата — если `appearance_quote` найдена в
+   тексте). Признаки (`attributes`) в файл героя не пишутся — живут в рабочем списке анализа между окнами.
+6. **Барьеры записи** (`lazy-book/create.js`) пропускают героя с придуманным паспортом; `mergeWindowIntoHero` не
+   менялся (этап 2 — пофилдовое «текст важнее придуманного»).
+7. **Голос.** Придуманный герой с репликами получает `voice.timbre/manner` обычным шагом голоса
+   (`timbre_source: "analysis"`); запрос помечает героя `passport: imagined` и передаёт признаки (пол, возраст,
+   характер) — тембр строится на них и на репликах, а не на придуманной внешности.
+8. **Реестр known heroes** (6 000 символов): герои с придуманным паспортом идут после описанных своей группы
+   (названные в окне / остальные), между собой — по роли; без придуманных порядок прежний.
+
+**Кэш** — `book.json` → `analysis.imagined_passports = { version: 1, short_text: { source_sha256, heroes[] } | null,
+scout: { <hero_id>: { range: {start, end}, range_sha256, found, appearance?, clothes?, video_tokens?, quote?,
+source_offset? } } }`. Служебный, только для анализа; чужая версия кэша отбрасывается.
+
+**Код.** Детерминированная часть — `@animastor/vbook-runtime/imagined-passports` (+ `./stemmer`); LLM-часть —
+`@animastor/ai-analysis` `tasks/character-analyzer/imagined-passports.js` (`resolveImaginedPassports`); хост —
+`pipeline-steps.stepImaginedPassports`, `pipeline-runner.applyImaginedPassports` / `imaginedPassportsContext`;
+bootstrap передаёт контекст (флаг, `draft.sourceText`, карта глав, кэш, эпоха/страна/стиль) одной опцией
+`imaginedPassports` в `runPipeline` и кэш — в `createFromAnalysis` / `appendToBook`. Вызовы пишутся шагом
+`analyze_characters` (CHECK-список `agent_steps.step_type` не менялся).
+
+**Этап 2 (не сделано):** пофилдовое слияние `user > text > web > imagined` в `mergeWindowIntoHero`; `origin: "user"`
+при ручной правке паспорта (сейчас правка поля в карточке не меняет провенанс); бейдж «придумано» в карточке
+(web + Android); «Перепридумать»; веб-источники.
 
 ---
 

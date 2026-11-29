@@ -4,6 +4,32 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-11-29
+
+### Release — legacy-оркестрация удалена (backend `deploy-4dfc6c3`, hub v0.4.1)
+
+- **Merge:** backend `4dfc6c3` (ветка `a9bee4b`, approve `e346dd6`), web `788f9bb` (ветка `471738a`),
+  android `eb100fe` (ветка `dfa2502` = 0.3.8 (21)), docs — этот коммит; hub `56c4029` (ветка
+  `chore/installer-src-0.2.12`); deploy `819ea5b` (backend) и `c3d22ba` (gpu-hub). Ветки задачи в origin удалены.
+- **Пакеты:** orchestration 2.0.0, editor 0.6.0, player 0.1.6, installer 0.2.12 опубликованы владельцем; lock bump
+  `^2.0.0 / ^0.6.0 / ^0.1.6 / ^0.2.12` (ручной синхронизации `node_modules` больше нет). `test-backend.sh
+  --install-packages` → 3249 passing / 0 failing, пакетные сьюты 10/10, e2e `e2e-audio.test.cjs` → 2 passing.
+- **Образы:** backend `ghcr.io/animastor/animastor-backend@sha256:e920b722d30ac4faeaf92591d411f194072595f9a7c4abfae2f3ac65b73411e3`
+  (`deploy-4dfc6c3`), hub `ghcr.io/animastor/animastor-gpu-hub@sha256:efea46141ccb77d4772dc3141eed6da324017584642fc2ae34f3b78645337487`
+  (`v0.4.1`).
+- **PG (прод):** бэкап до выкатки — `backups/release-a9bee4b-20261129T113144Z/` (полный дамп + дамп 9 таблиц);
+  до выкатки живых строк в 9 таблицах 0. При старте образа — `[PG] этап 4: legacy orchestration tables dropped:
+  generation_tasks, asset_states, …` (историческая строка `generation_tasks=1`), `to_regclass` по всем девяти → NULL.
+- **Redis:** dry-run 32 ключа / 11 к удалению → `--apply --confirm` удалил 11 (`asset-state`, `audio-orch`,
+  `circuit` ×2, `event-journal` ×2, `idempotency`, `layer-config` ×2, `runtime` ×2). Осталось 21 ключ (chunk, chunks,
+  book-scenes, prompt-profiles), повторный dry-run — 0, `--include-hub-v2` — 0 (семейства протокола 2 отсутствуют).
+- **Проверки на проде:** `/health` 200 `{"orch_v2":true}`, `RestartCount 0`; `GET /api/v1/worker/counts` 200;
+  `GET /api/v1/book/:id/generate/progress` без cookie → 401; `POST /gpu/task/result` и `GET /gpu/task/next` → 404;
+  `GET /gpu/v3/task/next` без worker-токена → 401; `/gpu/health` 200; `/gpu/installer/sha256` → 0.2.12
+  (`5010653a…`).
+- **Фронты:** web `788f9bb`, APK 0.3.8 (21), docs `0e067bd` — выложены; отчёт
+  `reports/2026-11-29/remove-legacy-orchestration-release.md`.
+
 ## 2026-11-28
 
 ### Legacy-оркестрация удалена — шаги 4 и 7 этапа 4 (ветки `chore/remove-legacy-orchestration`, не влиты)

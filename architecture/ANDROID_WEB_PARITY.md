@@ -52,6 +52,7 @@
 
 | Дата | Решение | Кто | Тег |
 |---|---|---|---|
+| 2026-11-29 | Придуманные паспорта, этап 1 (`VBOOK_FORMAT_V4.md` §4b): флаг книги `imagined_passports` (default `true`) — аддитивное поле `GET/PUT /book/:id/layer-config`; `passport.provenance` в файле героя (и в ответах API героя как есть). Фронты их пока не читают и не показывают, UI не меняется; бейдж/«Перепридумать» — этап 2, обоими фронтами в одной задаче. | вывод задачи | BACKEND-ONLY |
 | 2026-11-22 | Честный итог правки ассистента (`@animastor/assistant` 0.3.1, `ai-assistant-extraction.md` §13): текст ответа («⚠️ The book was NOT changed: …») формирует backend, фронты показывают его как есть; новое поле `edit_outcome` в `/ai/chat` и SSE `done` — аддитивное, фронтами пока не читается. UI не меняется. | вывод задачи | BACKEND-ONLY |
 | 2026-10-29 | LLM Sharing **Phase 1 UI** — управление общими эндпоинтами (`/api/v1/ai-endpoints` + `/:id/share`, блок «Share this AI» в `/settings/local-ai`, web `882bda4`) — **только web**, на Android не планируется. | владелец | WEB-ONLY |
 | 2026-10-29 | **AdminPage** (`/admin/system-ai`, kill-switch системного AI) — **только web**, на Android не планируется. | владелец | WEB-ONLY |

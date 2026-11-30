@@ -6,6 +6,24 @@ All notable changes to Animastor are documented here.
 
 ## 2026-11-29
 
+### Придуманные паспорта — исправление: `description` не внешность (ветки `fix/imagined-passports-description`, не влиты)
+
+- **Причина:** живой прогон на nemotron (`reports/2026-11-29/imagined-passports-live-check.md` §4.5) — модель отдала
+  людей без внешности (`appearance: null`, `attributes`, `evidence`), но и с обычным `description` (профессия);
+  барьер принял `description` за внешность: кандидатов 0, придумывание не срабатывало ни разу, профессия попадала в
+  `passport.appearance` с `origin: "text"` без цитаты.
+- **При `imagined_passports = true`:** «внешность из текста» — только `passport.appearance` / `appearance` /
+  `clothes`, заглушки пустые; `description` — описание героя (роль, профессия), в паспорт не идёт, в
+  `imagined_passport` передаётся как контекст. `origin: "text"` — только с цитатой, найденной в тексте; облик нового
+  героя без проверяемой цитаты идёт в поиск (whole_text / scout), не найдено — придумывание; не прошёл порог —
+  остаётся как дала модель, без провенанса.
+- **Для всех книг** (и при `false`): заглушки («Not described in the text.», «не описана», «unknown») в `appearance` /
+  `clothes` / `video_tokens` — пустое поле; фрагментатор не склеивает заглушку в токен. Промпт персонажей при `false`
+  побайтно прежний.
+- **Пакеты (подняты, не опубликованы):** `@animastor/vbook-runtime` 0.7.1, `@animastor/ai-analysis` 0.3.1.
+- Нормативно — `architecture/VBOOK_FORMAT_V4.md` §4b («Что такое внешность из текста», пп. 1, 5, 6).
+  Отчёт: `reports/2026-11-29/imagined-passports-fix-description.md`.
+
 ### Придуманные паспорта, этап 1 (ветки `feat/imagined-passports`, не влиты, не выкачены)
 
 - **Решение владельца 27.11:** лучше придуманный герой, чем отсутствующий. Значимый герой без описанной внешности

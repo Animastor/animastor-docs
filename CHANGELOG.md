@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-11-29
 
-### Придуманные паспорта — исправление: `description` не внешность (ветки `fix/imagined-passports-description`, не влиты)
+### Придуманные паспорта — исправление: `description` не внешность (ветки `fix/imagined-passports-description`, влиты и выкачены 2026-11-29)
 
 - **Причина:** живой прогон на nemotron (`reports/2026-11-29/imagined-passports-live-check.md` §4.5) — модель отдала
   людей без внешности (`appearance: null`, `attributes`, `evidence`), но и с обычным `description` (профессия);
@@ -24,7 +24,7 @@ All notable changes to Animastor are documented here.
 - Нормативно — `architecture/VBOOK_FORMAT_V4.md` §4b («Что такое внешность из текста», пп. 1, 5, 6).
   Отчёт: `reports/2026-11-29/imagined-passports-fix-description.md`.
 
-### Придуманные паспорта, этап 1 (ветки `feat/imagined-passports`, не влиты, не выкачены)
+### Придуманные паспорта, этап 1 (ветки `feat/imagined-passports`, влиты и выкачены 2026-11-29)
 
 - **Решение владельца 27.11:** лучше придуманный герой, чем отсутствующий. Значимый герой без описанной внешности
   получает паспорт: внешность ищется дальше по книге (короткая книга ≤ 40 000 символов — один проход по всему тексту

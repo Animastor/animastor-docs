@@ -4,6 +4,33 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-01
+
+### Паспорт героя = постоянная внешность (ветки `fix/passport-permanent-look`, не влиты)
+
+- **Причина:** разведка `reports/2026-12-01/ba_1796101363443-recon.md` §3–§4 — придуманные паспорта получили позу,
+  место и эмоцию момента («stooped from sitting at screens», «long hours at a desk», «thoughtful, slightly weary
+  expression», «calm, attentive expression», «lanyard at her waist»). Паспорт вставляется в каждый кадр — модель
+  тянет героев к столу и экрану в любой сцене. Ни один промпт паспорта не говорил, что паспорт верен в любой сцене;
+  `imagined_passport.md` приглашал «posture and expression».
+- **Определение:** паспорт — нейтральный лист персонажа, верный в любой сцене книги (телосложение, лицо, волосы,
+  глаза, кожа, постоянные приметы; одежда — обычный наряд). Поза, действие, место, мебель и техника, предметы в
+  руках, эмоция момента — у кадра (`image.prompt`, `video.action`). Рабочие атрибуты — только если герой носит их
+  всегда. Граница «паспорт / кадр» — таблица в `architecture/VBOOK_FORMAT_V4.md` §4.
+- **Промпты** `characters.md`, `appearance_search.md`, `imagined_passport.md`: общий блок «Passport = permanent look»
+  с вопросом-самопроверкой; `expression` → «permanent facial features»; пример хорошего/плохого паспорта; ситуация
+  из текста не переносится в поля (quote дословный).
+- **Проверка (только предупреждение, решение владельца 01.12):** `hero_issues` `passport_situational`
+  (`{hero_id, findings: [{field, fragment, match, kind}]}`, `blocking: false`), считается на чтении книги — любой
+  источник паспорта; паспорт не меняется. `console.warn` при записи паспорта анализом.
+- **Фронты:** web и Android показывают предупреждение героя строкой `message` (англ.) без локализации — GAP
+  в `architecture/ANDROID_WEB_PARITY.md`.
+- **Пакеты (подняты, не опубликованы):** `@animastor/vbook-runtime` 0.8.0, `@animastor/ai-analysis` 0.3.2.
+  Нормативно — `architecture/VBOOK_FORMAT_V4.md` §4, §4b п. 4, §10.3. Отчёт:
+  `reports/2026-12-01/passport-permanent-look.md`.
+
+---
+
 ## 2026-11-29
 
 ### Придуманные паспорта — исправление: `description` не внешность (ветки `fix/imagined-passports-description`, влиты и выкачены 2026-11-29)

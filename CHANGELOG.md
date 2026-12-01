@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-01
 
-### Паспорт героя = постоянная внешность (ветки `fix/passport-permanent-look`, не влиты)
+### Паспорт героя = постоянная внешность (ветки `fix/passport-permanent-look`, влиты 2026-12-01, не выкачены)
 
 - **Причина:** разведка `reports/2026-12-01/ba_1796101363443-recon.md` §3–§4 — придуманные паспорта получили позу,
   место и эмоцию момента («stooped from sitting at screens», «long hours at a desk», «thoughtful, slightly weary
@@ -25,7 +25,11 @@ All notable changes to Animastor are documented here.
   источник паспорта; паспорт не меняется. `console.warn` при записи паспорта анализом.
 - **Фронты:** web и Android показывают предупреждение героя строкой `message` (англ.) без локализации — GAP
   в `architecture/ANDROID_WEB_PARITY.md`.
-- **Пакеты (подняты, не опубликованы):** `@animastor/vbook-runtime` 0.8.0, `@animastor/ai-analysis` 0.3.2.
+- **Пакеты (опубликованы):** `@animastor/vbook-runtime` 0.8.0, `@animastor/ai-analysis` 0.3.2; backend берёт их
+  (`^0.8.0`, `^0.3.2`).
+- **Примеры для модели** (`backend/ai/examples/characters/`, идут в промпт как «Reference Examples»): паспорта
+  `anna_smirnova` и `dmitry_orekhov` переписаны на постоянный облик (убраны «calm focused expression», «calm reserved
+  presence», «thin ironic smile», «newspaper editor»).
   Нормативно — `architecture/VBOOK_FORMAT_V4.md` §4, §4b п. 4, §10.3. Отчёт:
   `reports/2026-12-01/passport-permanent-look.md`.
 

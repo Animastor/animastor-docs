@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-01
 
-### Паспорт героя = постоянная внешность (ветки `fix/passport-permanent-look`, влиты 2026-12-01, не выкачены)
+### Паспорт героя = постоянная внешность (ветки `fix/passport-permanent-look` и `vbook-failed`, влиты 2026-12-01)
 
 - **Причина:** разведка `reports/2026-12-01/ba_1796101363443-recon.md` §3–§4 — придуманные паспорта получили позу,
   место и эмоцию момента («stooped from sitting at screens», «long hours at a desk», «thoughtful, slightly weary
@@ -33,7 +33,28 @@ All notable changes to Animastor are documented here.
   Нормативно — `architecture/VBOOK_FORMAT_V4.md` §4, §4b п. 4, §10.3. Отчёт:
   `reports/2026-12-01/passport-permanent-look.md`.
 
----
+### Ошибка окна VBook: стадия FAILED в прогрессе, строка с ↻/✕, `/agent-status` как источник правды
+
+- **Причина:** окно 3 книги `ba_1796101363443` упало (`agent_sessions.status='failed'`,
+  `reasoning_budget_exhausted`), а строка статуса просто исчезла: ответ `POST /bootstrap-next-window`
+  не дошёл до клиента (обрыв, nginx `499`), SSE `stage:'error'` не переигралось, и в модели прогресса
+  VBook не было состояния ошибки — неактивная сессия финализировалась как «Готово»
+  (`reports/2026-12-01/ba_1796101363443-recon.md` §2.2).
+- **Web и Android (одной задачей):** `VBookStage` += `FAILED` (+ `errorMessage`, `errorCode`,
+  `sessionId`); SSE `stage:'error'` и `/agent-status` `session_status:'failed'` → FAILED с причиной;
+  красная строка «VBook — ошибка окна» с ↻ «Повторить это окно» (тот же вызов, что «Генерировать
+  далее», только по нажатию) и ✕ «Снять»; строка не исчезает сама, следующая команда генерации её
+  убирает; `ReasoningBudgetNotice` снова показывается (по `errorMessage`); при открытии экрана /
+  перезагрузке вкладки прогресс окна берётся из `/agent-status` (идёт → ANALYZING/CREATING_SCENES,
+  упало и не убрано → FAILED).
+- **Пакеты (опубликованы 01.12):** `@animastor/web-generator` 0.4.0,
+  `@animastor/web-generator-vbook` 0.3.0, `@animastor/web-generator-sse` 0.2.0; `frontends/app`
+  — `^0.4.0` / `^0.3.0` / `^0.2.0`. Android 0.3.9 (versionCode 22).
+- **Тесты:** web-пакеты 105 + 51 (в т.ч. новые FAILED-кейсы), app vitest 473/0, `tsc --noEmit` OK;
+  Android `testDebugUnitTest` 383/0, `./apk-build.sh release` (lintVital) OK.
+- **GAP backend:** `/agent-status` не отдаёт машинный код ошибки (только `progress_msg`);
+  `error_code` есть только в SSE. Нормативно — `architecture/COMMAND_ONLY_GENERATION.md`
+  §«Ошибка окна VBook…», паритет — `architecture/ANDROID_WEB_PARITY.md`.
 
 ## 2026-11-29
 

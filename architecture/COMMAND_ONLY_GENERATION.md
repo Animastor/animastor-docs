@@ -529,3 +529,52 @@ Book-wide cancel flag и tombstone не ставятся, другие зада�
 - Тесты: web `api/client.nostore.test.ts`, `state/panelRefresh.test.ts`,
   `GeneratePage.workerCounts.test.tsx` (О1); Android `PollRequestsTest`; backend `tests/no-store-headers.test.js`.
 
+## Ошибка окна VBook: строка FAILED и источник правды `/agent-status` (2026-12-01)
+
+Разбор: `reports/2026-12-01/ba_1796101363443-recon.md` §2.2. Окно 3 книги `ba_1796101363443` упало
+(`agent_sessions.status='failed'`, `reasoning_budget_exhausted`), а владелец увидел только, что строка
+статуса исчезла: ответ `POST /bootstrap-next-window` не дошёл (клиент оборвал запрос, nginx `499`),
+SSE-событие `stage:'error'` не переигралось после переподключения, а модель прогресса VBook не имела
+состояния ошибки — любая неактивная сессия финализировалась как COMPLETED («Готово»).
+
+- **Стадия `FAILED` в модели прогресса VBook** (web `VBookStage`, Android `VBookStage`): `IDLE |
+  ANALYZING | CREATING_SCENES | COMPLETED | FAILED`. С `FAILED` хранятся `errorMessage` (человеческая
+  причина), `errorCode` (машинный код, когда он есть) и `sessionId` (ключ «убрать строку»).
+- **Маппинг:** SSE `stage:'error'` → `FAILED` с `message`/`error_code`; `/agent-status`
+  `session_status:'failed'` → `FAILED` с `progress_msg`. COMPLETED остаётся только для `paused` /
+  действительно завершённой сессии; неактивная сессия *без* `failed` — как раньше COMPLETED.
+- **Строка FAILED** — обычная строка статуса раздела (решение владельца 05.11), красная: название
+  «VBook — ошибка окна», причина вместо таймера и две маленькие кнопки ↻ «Повторить это окно»
+  (тот же вызов, что «Генерировать далее», только по нажатию) и ✕ «Снять» (убирает строку локально,
+  backend не вызывается — сессия уже терминальна). Строка **не исчезает сама** (у неё нет 10-секундного
+  окна показа done-строк); следующая команда генерации (VBook или GPU) её тоже убирает. Убранная
+  строка не возвращается тем же опросом: хост помнит `sessionId` убранной ошибки.
+- **`reasoning_budget_exhausted`** показывается существующей подсказкой `ReasoningBudgetNotice` /
+  `ReasoningSettings`: она читает причину из `errorMessage` (раньше зависела от `message`, который
+  сбрасывался). Провайдер берётся из текста («Provider: personal.») — как и раньше.
+- **Источник правды при открытии экрана — `/agent-status`, а не ответ POST.** Телефон может оборвать
+  долгий `POST /bootstrap(-next-window)`; `checkAndRestoreGenerationState` (web) / та же проверка в
+  `GenerateViewModel` (Android) дополнительно читает `/agent-status`: идёт окно → `ANALYZING` /
+  `CREATING_SCENES` (строка снова видна), упало и ещё не убрано → `FAILED`. `paused` при открытии
+  экрана строку не поднимает — зелёная строка принадлежит нажатию, которое запустило окно.
+- **Пока в полёте наш POST**, устаревшая `failed`-сессия (последняя строка в БД до создания новой)
+  не подменяет свежий `ANALYZING` — проверка `bootstrapInFlight` (BOOTSTRAP_IDEMPOTENCY.md).
+- **Нет спиннера — нет «в работе»:** когда в панели остались только остановленные строки (FAILED VBook,
+  остановленная GPU-задача) и нет ни done-строки в окне показа, сессия перестаёт считаться
+  regenerating (таймер/текст кнопки/сводка заголовка).
+- **Пакеты:** `@animastor/web-generator` 0.4.0 (`FAILED`, `failedVBookProgress`,
+  `isFailedVBookProgressDismissed`, поля `errorMessage`/`errorCode`/`sessionId`, строка FAILED в
+  `computeProgressRows`), `@animastor/web-generator-vbook` 0.3.0 (`failed` в `checkAgentStatus` /
+  `pollVBookProgress` / reconcile после обрыва POST — без SUCCESS и `applyGenerationResults`),
+  `@animastor/web-generator-sse` 0.2.0 (зависимость `^0.4.0` — один экземпляр типов
+  `ProgressEventSink`). Версии подняты, **не опубликованы**; `frontends/app` ждёт `^0.4.0` / `^0.3.0`
+  / `^0.2.0`.
+- **Тесты:** web-пакеты — `test/vbookProgress.test.ts` (FAILED из SSE и `/agent-status`, счётчики
+  окна, ✕-фильтр), `test/progressRows.test.ts` (строка FAILED не истекает через 10 с, сессия
+  освобождается), `test/vbook.test.ts` (failed → FAILED без SUCCESS; обрыв POST + failed → FAILED
+  с текстом; `paused` → COMPLETED; ошибка не воскресает при `bootstrapInFlight`); Android —
+  `VBookFailuresTest` (те же фикстуры).
+- **GAP backend (не исправлялся, backend в задачу не входил):** `/agent-status` не отдаёт машинный код
+  ошибки — только `progress_msg`; `error_code` есть лишь в SSE-событии. Пока UI определяет
+  `reasoning_budget_exhausted` по тексту. Полезное аддитивное поле — `error_code` / `provider_source`
+  в `/agent-status` (из `agent_sessions` пришлось бы хранить код отдельно).

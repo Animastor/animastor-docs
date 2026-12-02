@@ -6,6 +6,21 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-02
 
+### Структура книги после bootstrap: no-store и перечитывание (ветка `fix/book-structure-refresh`)
+
+- **Причина:** `reports/2026-12-02/book-structure-refresh.md`. После импорта TXT → bootstrap Навигатор
+  был пуст («Книга не загружена»), хотя на сервере были 2 главы / 5 сцен. `GET /book/:id` отвечал
+  слабым `ETag` без `Cache-Control`, и браузер отдавал копию до bootstrap (0 глав). Запрос до nginx
+  не доходил.
+- **Контракт:** `GET /book/:id` отвечает с `Cache-Control: no-store`, без `ETag` (backend
+  `middleware/no-store.js`), web запрашивает его с `cache: 'no-store'` (`api/client.ts`). Медиа
+  `/book/:id/<sub>` не затронуты.
+- **Правило для фронтов:** когда структуру книги нужно перечитать (после bootstrap, любой записи,
+  `/status` с большим числом глав, инвалидации, при пустой копии, старше 30 с) и когда можно взять
+  имеющуюся копию. Web: одно место — `state/bookStructure.ts`. Android не затронут (N/A).
+- Нормативно — `architecture/COMMAND_ONLY_GENERATION.md` §«Структура книги после bootstrap»,
+  паритет — `architecture/ANDROID_WEB_PARITY.md` («Решения», 2026-12-02).
+
 ### Выкатка backend — всегда `up -d --no-deps` (ветка `docs/no-deps`, влита 2026-12-02)
 
 - **Причина:** `reports/2026-12-02/prod-env-agents-check.md` §1.4–1.5 — выкатка backend 02.12 без

@@ -532,6 +532,48 @@ Book-wide cancel flag и tombstone не ставятся, другие зада�
 - Тесты: web `api/client.nostore.test.ts`, `state/panelRefresh.test.ts`,
   `GeneratePage.workerCounts.test.tsx` (О1); Android `PollRequestsTest`; backend `tests/no-store-headers.test.js`.
 
+## Структура книги после bootstrap: когда фронт обязан её перечитать (2026-12-02)
+
+Разбор: `reports/2026-12-02/book-structure-refresh.md`. После импорта TXT → bootstrap Навигатор
+показывал «Книга не загружена» / «Позиция не выбрана», хотя на сервере уже были 2 главы / 5 сцен:
+`GET /book/:id` шёл со слабым `ETag` без `Cache-Control`, и браузер отдавал копию, снятую до bootstrap
+(0 глав). До nginx запрос не доходил.
+
+- **`GET /book/:id` (структура книги) никогда не берётся из HTTP-кэша.** Путь добавлен в список О1
+  (раздел выше) с якорем `^/book/:id$`. Медиа и прочие `/book/:id/<sub>` (`cover`, `audio`, `download`,
+  `export`, `source`, `storyboard`, `generate-next` …) кэшируются как раньше.
+  - backend — `middleware/no-store.js`, шаблон `^/book/[^/]+/?$`: `Cache-Control: no-store`,
+    `Pragma: no-cache`, без `ETag` и без `304`;
+  - web — `api/client.ts` `NO_STORE_GET_PATHS`, шаблон `^/book/[^/?]+/?(?:\?|$)`;
+  - Android — путь в `PollRequests.kt` не добавлен: у OkHttp нет `okhttp3.Cache`, и `getBook` всегда
+    идёт в сеть (решение N/A в `ANDROID_WEB_PARITY.md`). Если OkHttp-кэш появится, путь добавить.
+- **Фронт обязан перечитать структуру книги** (свежий `GET /book/:id`, а не держать копию):
+  1. после **успешного** `POST /book/:id/bootstrap`, `/bootstrap-next-window`, `/resume-bootstrap` —
+     сразу, без ожидания конца опроса;
+  2. после **любой своей записи** (любой не-GET запрос, кроме служебных `POST /book/:id/opened` и
+     `/auth/*`): копия считается устаревшей;
+  3. если `GET /book/:id/status` сообщает `parsedChapters` больше, чем глав в копии;
+  4. по инвалидации ресурса книги (`book:<id>`, EXTERNAL или LOCAL);
+  5. если в копии **нет глав** (книга RAW_IMPORTED ещё растёт): такая копия не переиспользуется;
+  6. если копии больше 30 с.
+  Иначе экран при повторном входе (мобильный Навигатор монтируется заново при каждом переключении
+  вкладок) получает имеющуюся копию **без запроса**.
+- **Web — одно место:** `frontends/app/src/state/bookStructure.ts`. Правила 1–3 работают через
+  наблюдатель запросов `api/client.ts` `observeRequests`, правило 4 — через шину
+  `resourceInvalidations`. Подключение — `wireBookStructureFreshness()` в `main.tsx`. Навигатор
+  читает `/book/:id` через `navigatorAdapters` (`getBookStructure`). Об изменении структуры
+  (отпечаток глав, сцен и юнитов отличается от прежней копии) адаптер сообщает только Навигатору
+  событием EXTERNAL по его порту `invalidations`, общая шина не трогается. Открытие, импорт,
+  восстановление сессии и `applyGenerationResults` берут структуру через `refreshBookStructure`
+  (всегда сеть). Редактор после своих правок по-прежнему читает `getJson` напрямую: свежесть ему
+  обеспечивает `no-store`. Пакет `@animastor/web-navigator` не менялся.
+- **Android:** схема другая. `Repository.getBook` без кэша, HTTP-кэша нет, `NavigateFragment`
+  перечитывает книгу в `onViewCreated` и по `playbackPrepared`. Сценария нет, правка не нужна.
+- Тесты: web `state/bookStructure.test.ts` (модель без глав → bootstrap → Навигатор через порты видит
+  главы без перезагрузки; повторный вход без запроса; запись, `/status`, инвалидация, 30 с),
+  `api/client.nostore.test.ts` (`isNoStorePath('/book/x')`, `observeRequests`); backend
+  `tests/no-store-headers.test.js` (no-store, без `ETag`, `If-None-Match` → 200).
+
 ## Ошибка окна VBook: строка FAILED и источник правды `/agent-status` (2026-12-01)
 
 Разбор: `reports/2026-12-01/ba_1796101363443-recon.md` §2.2. Окно 3 книги `ba_1796101363443` упало

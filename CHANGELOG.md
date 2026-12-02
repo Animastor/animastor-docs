@@ -4,6 +4,20 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-02
+
+### Выкатка backend — всегда `up -d --no-deps` (ветка `docs/no-deps`, влита 2026-12-02)
+
+- **Причина:** `reports/2026-12-02/prod-env-agents-check.md` §1.4–1.5 — выкатка backend 02.12 без
+  `--no-deps` пересоздала `postgres` и `redis`: compose применил накопившийся с 19.11 дрейф
+  config-hash (`dns_search: "."`), хотя `.env` к pg/redis не относится и их пароли и тома не менялись.
+  Итог — окно недоступности БД и кэша ≈15 с без необходимости.
+- **Правило:** порядок выкатки — публикация пакета (владелец) → коммит `backend/package.json` + lock →
+  тесты → merge → approve-коммит → CI → digest → `up -d --no-deps backend`. `--no-deps` обязателен:
+  без него compose пересоздаёт и зависимости (pg, redis), если их config-hash разошёлся с текущим
+  compose/.env.
+- Нормативно — `architecture/COMMAND_ONLY_GENERATION.md` §«Выкатка».
+
 ## 2026-12-01
 
 ### Паспорт героя = постоянная внешность (ветки `fix/passport-permanent-look` и `vbook-failed`, влиты 2026-12-01)

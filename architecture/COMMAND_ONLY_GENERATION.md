@@ -435,9 +435,12 @@ Web (`@animastor/web-generator` 0.3.0 `taskStatus.ts` + app `GeneratePage.tsx`)
 
 ## Выкатка
 
-Образ backend ставит `@animastor/orchestration` из npm. Порядок: публикация
-0.3.0 (владелец) → коммит `backend/package.json` + lock на `^0.3.0` → тесты →
-merge → approve-коммит → CI → digest → `up -d backend`.
+Образ backend ставит `@animastor/orchestration` из npm. Порядок: публикация пакета
+(владелец) → коммит `backend/package.json` + lock → тесты →
+merge → approve-коммит → CI → digest → `up -d --no-deps backend`.
+
+`--no-deps` обязателен: без него compose пересоздаёт и зависимости (pg, redis), если их
+config-hash разошёлся с текущим compose/.env, — это окно недоступности БД и кэша.
 
 ## Строка остановленной задачи (2026-11-05, задача K)
 

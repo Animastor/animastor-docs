@@ -7,7 +7,7 @@
 > `animastor boot` + custom-node deps of the running ComfyUI — §7.5 (installer `0.2.4`, 2026-10-31);
 > tools before ✗, strict CLI, persistent node deps, platform ComfyUI restart — §7.6 (installer `0.2.5`, 2026-11-02);
 > `doctor` does not restart a healthy or busy worker — §7.2, §7.3, §7.9 (installer `0.2.8`, 2026-11-04)
-> **Installer version:** 0.2.13 (`animastor-backend: packages/animastor-installer/package.json`)
+> **Installer version:** 0.2.14 (`animastor-backend: packages/animastor-installer/package.json`)
 >
 > This document describes the **actually implemented** architecture of Animastor
 > Installer based on a full code audit, tests, and git history.
@@ -1248,6 +1248,21 @@ gpu-hub → hub release with a new tag.
    ComfyUI started outside the installer will be restarted and its jobs lost.
 
 `animastor resume` does not ask for a key and does not run the node-deps gate.
+
+### 7.12 Model folders from the manifests, download log (installer 0.2.14)
+
+2026-12-03: 0.2.13 downloaded `faster-whisper-small` into `models/whisper`, and
+the final check still said "missing": `MODEL_DIRS` had no such folder.
+
+1. **Scanned folders** (`probe.modelScanDirs`): `MODEL_DIRS` plus the top folder
+   (`models/<folder>`) of every `target_dir` of `model` / `model_repo`
+   dependencies in the loaded manifests. `extra_model_paths.yaml` is unchanged.
+2. **sha256 of present files** (`probe.hashProbedModels`): files of exactly the
+   manifest size, up to 1 GiB. Larger files are checked by size. A mismatch is
+   `checksum_mismatch`: the file is left as is; delete it and repeat the run.
+3. **Log.** One line per model file: name, size, outcome (`downloaded`,
+   `present, verified sha256 — skipped`, `failed: <reason>`). `install`, `doctor`
+   and `resume` append their log to `~/animastor/logs/bootstrap.log`.
 
 ### Hub Artifact Serving (`gpu-hub/gpu-hub.js`)
 

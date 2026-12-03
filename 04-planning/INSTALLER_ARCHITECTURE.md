@@ -7,7 +7,7 @@
 > `animastor boot` + custom-node deps of the running ComfyUI — §7.5 (installer `0.2.4`, 2026-10-31);
 > tools before ✗, strict CLI, persistent node deps, platform ComfyUI restart — §7.6 (installer `0.2.5`, 2026-11-02);
 > `doctor` does not restart a healthy or busy worker — §7.2, §7.3, §7.9 (installer `0.2.8`, 2026-11-04)
-> **Installer version:** 0.2.10 (`animastor-backend: packages/animastor-installer/package.json`)
+> **Installer version:** 0.2.13 (`animastor-backend: packages/animastor-installer/package.json`)
 >
 > This document describes the **actually implemented** architecture of Animastor
 > Installer based on a full code audit, tests, and git history.
@@ -1217,6 +1217,37 @@ the guard and every file of it is listed.
 Release: installer 0.2.10 (`npm publish` — owner) → backend dependency bump →
 repin of `artifacts.lock.json` (`installer-src`, `install-manifests`) in
 gpu-hub → hub release with a new tag.
+
+### 7.11 Declined downloads, deps of fresh nodes, hub preflight (installer 0.2.13)
+
+2026-12-03, after a run of `audio/qwen-tts` in mode `existing` (0.2.12).
+
+1. **Recorded "no".** A declined model or custom-node download is forgotten by
+   the next `install` / interactive `doctor`: the question is asked again and
+   `install --yes` answers yes. Only the unattended `doctor --yes` (boot) keeps
+   it. Declined optional workflows stay declined everywhere. "Actions" lists
+   only what will run; the rest is under "Declined earlier (will NOT be done)".
+2. **Fresh nodes.** When this run clones a custom node and the ComfyUI belongs
+   to the platform, the node-deps gate (§7.5, §7.6) runs again after the clone:
+   overlay install, then a restart under the same consent rules. If it fails,
+   models are still downloaded and the worker is not started.
+3. **Node classes.** Cause `deps-missing` is reported at once, without the wait.
+4. **Hub preflight (`engine/hub-preflight.js`).**
+   - Worker Key: `POST <api>/worker/verify`, as the worker does at its start,
+     before any download. 401/403 → the interactive run asks for a new key (up
+     to 3 attempts, each checked) and writes it to `.env`. Without a terminal or
+     with `--yes`: not asked, worker not started, fix `animastor doctor --new-key`.
+     Network error, 5xx, 404: the key is not blamed and not asked for.
+   - Protocol: `GET <hub>/v3/task/next` WITHOUT a key before the worker start
+     (401 = served, 404 with `/health` 200 = mismatch → worker not started).
+   - Result lines "Worker → Hub (Worker Key)" and "Worker → Hub (protocol)" are
+     separate from "Worker → ComfyUI".
+5. **Build packages** (`build-essential`, `libsndfile1-dev`) are named only after
+   pip failed to build a package that has no wheel for the platform.
+6. Every fix with `--restart-platform-comfy` is followed by a warning that a
+   ComfyUI started outside the installer will be restarted and its jobs lost.
+
+`animastor resume` does not ask for a key and does not run the node-deps gate.
 
 ### Hub Artifact Serving (`gpu-hub/gpu-hub.js`)
 

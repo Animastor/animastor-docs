@@ -15,7 +15,8 @@ All notable changes to Animastor are documented here.
 - Каждый файл модели — строка в логе: имя, размер, итог. `install`, `doctor` и `resume` дописывают лог в
   `bootstrap.log` (раньше туда писал только `animastor boot`).
 - Нормативно — `04-planning/INSTALLER_ARCHITECTURE.md` §7.12. Отчёт: `reports/2026-12-03/installer-0.2.14-model-dirs.md`.
-- **Выпуск:** npm publish и хаб — не сделаны, следующий шаг.
+- **Выпуск:** npm 0.2.14 (владелец); хаб v0.4.3 (digest `bf47eff0…`, hub `9646e56`, deploy `c25ad95`)
+  выкачен 2026-12-03 14:16Z, `GET /gpu/installer/sha256` → 0.2.14.
 
 ### Инсталлер 0.2.13 — прогон audio/qwen-tts (ветка `fix/installer-0213-audio`)
 

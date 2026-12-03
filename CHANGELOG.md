@@ -18,7 +18,8 @@ All notable changes to Animastor are documented here.
 - `deps-missing` — без ожидания классов нод; build-пакеты — только после неудачной сборки из исходников;
   `--restart-platform-comfy` — с предупреждением о чужом процессе.
 - Нормативно — `04-planning/INSTALLER_ARCHITECTURE.md` §7.11. Отчёт: `reports/installer-0.2.13-audio-fixes.md`.
-- npm publish и перевыпуск образа хаба с 0.2.13 этой записью не выполнены.
+- **Выпуск:** npm 0.2.13 (владелец); хаб v0.4.2 (digest `b5414c5e…`, hub `2b758f2`, deploy `8bbcc5d`)
+  выкачен 2026-12-03 13:28Z, `GET /gpu/installer/sha256` → 0.2.13.
 
 ## 2026-12-02
 

@@ -22,9 +22,13 @@ All notable changes to Animastor are documented here.
   раньше раскадровка давала каждому юниту 1 с.
 - **Попутно:** web — тихий цикл юнитов останавливался на втором юните; оба фронта — тихий цикл без картинок
   не идёт дальше (опрос раз в 5 с); web — Play/Pause на беззвучной сцене перезапускал её.
-- Отчёт: `reports/2026-12-05/player-placeholder-fallback.md`. **Не выкатывалось:** web — нужна публикация
-  `@animastor/web-player` 0.1.1 и закрепление в lock `frontends/app`; Android 0.3.11 (24) — APK не выложен;
-  backend — нужен approve-коммит и выкатка.
+- Отчёт: `reports/2026-12-05/player-placeholder-fallback.md`.
+- **Выпуск (05.12):** npm `@animastor/web-player` **0.1.1** (владелец; shasum `e13d69f2…`; `src/` совпадает с
+  `animastor-web` `20f5faf`, `dist` из архива байт-в-байт равен сборке этой ветки); lock `frontends/app`
+  `^0.1.1` (`d93bb9e`), web выкачен (`deploy-web.sh`, бандл `index-DRWlv8Go.js`); Android **0.3.11 (24)** —
+  APK выложен (sha256 `70518cb6…`), `version.json` 0.3.11 (`a402bec`); backend — approve `beeb2db`
+  (`APPROVED_COMMIT = b0f5bfa`), образ `deploy-b0f5bfa` `sha256:c3ddb2a3…`, deploy `e076158`, миграций нет.
+  Отчёт: `reports/2026-12-05/release-player-placeholder.md`.
 ### Установщик 0.2.17 — hotfix: `doctor` и `boot` падали «fatal: nodeBin is not defined» (ветка `fix/installer-0217-nodebin`)
 
 - **Причина:** нода V100, установщик 0.2.16 — curl-установка прошла, затем `animastor doctor` →
@@ -41,6 +45,10 @@ All notable changes to Animastor are documented here.
   `packages/animastor-installer/tests/installer-0217-nodebin.test.js` (N1–N4: `cmdDoctor`/`cmdBoot`
   через настоящий preflight с фейковым хабом — current / updated / offline / исключение).
 - Отчёт: `reports/2026-12-05/installer-0.2.17-hotfix-nodebin.md`.
+- **Выпуск:** npm **0.2.17** (владелец, shasum `2710532f…`), lock в backend `^0.2.17` (`b0f5bfa`); хаб **v0.4.6**
+  (`4218dd1`, installer-src 0.2.17, worker 3.0.1) — `ghcr.io/animastor/animastor-gpu-hub@sha256:df06613a…`,
+  deploy `019018a`, выкачен 05.12 16:19Z; `GET /gpu/installer/sha256` → 0.2.17,
+  `GET /gpu/worker-bundle/sha256` → 3.0.1. Отчёт: `reports/2026-12-05/gpu-hub-v046-release.md`.
 
 ### Установщик 0.2.16 — `doctor` и `boot` обновляют установщик с хаба (ветка `fix/installer-0216-doctor-self-update`)
 

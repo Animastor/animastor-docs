@@ -23,8 +23,9 @@ All notable changes to Animastor are documented here.
 - **Backend:** сбой кандидата — `failed` с `error`/`error_class`; повтор по retry policy виден как `retry` у
   `pending`; `pending` без задачи > 10 мин → `failed` `job_missing` (`architecture/VOICE_REFERENCES.md` §4.1,
   `05-frontend/HERO_CARD.md` §API). Паритет: BACKEND-ONLY, UI не меняется (`ANDROID_WEB_PARITY.md`).
-- **Хаб:** `artifacts.lock` перепинен (worker-bundle 3.0.1, installer-src 0.2.15; hub `8eba50e`) — образ не
-  собран, хаб не выкатывался.
+- **Выпуск:** npm 0.2.15 (владелец); backend `@animastor/installer` ^0.2.15 (lock, `1e12c89`); хаб v0.4.4
+  (digest `9169d77f…`, hub `8eba50e`, deploy `7ce402a`) выкачен 2026-12-05 13:24Z: `GET /gpu/installer/sha256` →
+  0.2.15, `/gpu/worker-bundle/sha256` → 3.0.1. Отчёт: `reports/2026-12-05/gpu-hub-v044-release.md`.
 - **Открыто:** Qwen3-TTS грузится в bf16 на V100 без нативной bf16 — fp16 оценить отдельной задачей.
 
 ## 2026-12-03

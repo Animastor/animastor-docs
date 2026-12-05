@@ -4,6 +4,29 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-06
+
+### Референсы голоса: вердикт approved / review / retry_needed, проверка начала и хвоста (policy 3, ветки `feat/voice-ref-verdict-tail`)
+
+- **Решение владельца 05.12:** итог проверки кандидата — трёхуровневый, по образцу LocalText2Voice (MIT:
+  `transcript_similarity.py`, `audio_tail_review.py`; перенесена идея, код свой). Метрика остаётся CER после
+  нормализации (policy 2); взвешенный WER не берём — для русского он вдвойне штрафует слитно/раздельно.
+- **Backend:** `candidateVerdict(input, policy)` — одно ядро без привязки к источнику кандидата (приём, пересчёт,
+  автореференс): CER ≤ 0.05 `approved`, ≤ 0.08 `review`, выше `transcript_mismatch`; звук до первого и после
+  последнего слова фразы по word-timestamps ноды (запас 0.4 с; превышение > 0.5 с — `review`, > 1.0 с —
+  `head_excess` / `tail_excess`, без override); `format` / `too_short` / `too_long` → `retry_needed`. Пороги —
+  параметры, пишутся в метаданные. `review` = `verification: passed`. `comparison_policy_version` 3, пересчёт
+  сохранённых кандидатов без синтеза (2 → 3). API: `verdict`, `verdict_warnings`, `head_check`, `tail_check`,
+  `transcript_cer_review_max`. Порог 0.08 — по чувствительности на всех шаблонных фразах; три реальных кандидата
+  диктора книги `ba_1796217350210` — `approved`. Нормативно — `architecture/VOICE_REFERENCES.md` §5.6 (и §2 п. 7,
+  §5.2, §5.4, §5.5, §11).
+- **Нода voice-ref:** не менялась — `words [{w, start, end, p}]` уже сохраняются в метаданных кандидата (1.1.0);
+  установщик и манифест не менялись.
+- **Фронты (паритет):** `review` — «Сделать референсом» и жёлтая «Проверьте: <причины>»; `retry_needed` по
+  началу/хвосту — секунды, без «Использовать всё равно» (`05-frontend/HERO_CARD.md` §6,
+  `architecture/ANDROID_WEB_PARITY.md` 2026-12-06). Android 0.3.12 (25).
+- Не выкачено (npm publish, выкатка, прод-данные — вне задачи). Отчёт: `reports/2026-12-06/voice-ref-verdict-tail.md`.
+
 ## 2026-12-05
 
 ### Плеер: сцена без готового аудио играет заглушку (ветки `fix/player-placeholder-fallback`)

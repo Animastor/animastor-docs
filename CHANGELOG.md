@@ -4,6 +4,29 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-05
+
+### Референсы голоса: faster-whisper на CPU, воркер 3.0.1, установщик 0.2.15 (ветки `fix/voice-ref-whisper-cpu`, `fix/installer-0215-voice-ref`)
+
+- **Причина:** на V100 (sm_70, torch 2.10+cu128) CUDA-путь faster-whisper в ноде `SaveAudioAnimastorReference`
+  ронял весь ComfyUI (задача `28db6389`, kind `voice_reference`); воркер 3.0.0 ждал `timeout_ms` (15 мин),
+  кандидаты висели «создаётся…». Отчёт: `reports/2026-12-05/voice-ref-whisper-cpu.md`.
+- **Нода `animastor-voice-ref` 1.1.0** (animastor-worker `3e8faab`): Whisper по умолчанию на CPU `int8`
+  (замер на той же ноде: 11 с аудио → 2,1 с); `ANIMASTOR_WHISPER_DEVICE=cpu|cuda|auto` — GPU только явно;
+  в метаданных кандидата — фактические `whisper_device`, `compute_type` и `whisper_device_source`;
+  модель кэшируется между задачами. Workflow не менялись (`device=auto` = значение по умолчанию).
+- **Воркер 3.0.1:** пропавший после рестарта ComfyUI промпт (нет в `/queue` и `/history`, или ComfyUI не
+  вернулся за 120 с) → сразу retriable `comfyui_restarted_prompt_lost` (`error_class: transient`).
+- **Установщик 0.2.15** (не опубликован): манифест `audio/qwen-tts` ревизии `2026.12.05-r1` пинит ноду 1.1.0;
+  нода, скопированная установщиком, на старом commit обновляется автоматически и в mode `existing`
+  (+ рестарт ComfyUI). Нормативно — `04-planning/INSTALLER_ARCHITECTURE.md` §7.13.
+- **Backend:** сбой кандидата — `failed` с `error`/`error_class`; повтор по retry policy виден как `retry` у
+  `pending`; `pending` без задачи > 10 мин → `failed` `job_missing` (`architecture/VOICE_REFERENCES.md` §4.1,
+  `05-frontend/HERO_CARD.md` §API). Паритет: BACKEND-ONLY, UI не меняется (`ANDROID_WEB_PARITY.md`).
+- **Хаб:** `artifacts.lock` перепинен (worker-bundle 3.0.1, installer-src 0.2.15; hub `8eba50e`) — образ не
+  собран, хаб не выкатывался.
+- **Открыто:** Qwen3-TTS грузится в bf16 на V100 без нативной bf16 — fp16 оценить отдельной задачей.
+
 ## 2026-12-03
 
 ### Инсталлер 0.2.14 — скачанные модели видны проверке (ветка `fix/installer-0214-model-dirs`)

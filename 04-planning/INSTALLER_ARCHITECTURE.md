@@ -1264,6 +1264,40 @@ the final check still said "missing": `MODEL_DIRS` had no such folder.
    `present, verified sha256 — skipped`, `failed: <reason>`). `install`, `doctor`
    and `resume` append their log to `~/animastor/logs/bootstrap.log`.
 
+### 7.13 Installer-copied custom nodes are updated to the pin (installer 0.2.15)
+
+2026-12-05: `animastor-voice-ref` 1.1.0 (faster-whisper on the CPU — the CUDA
+path crashed ComfyUI on a V100) had to reach nodes that already ran 1.0.0. Up to
+0.2.14 a node whose commit differed from the pin was a review item ("a git-safe
+checkout is SUGGESTED, never applied") — mode `existing` updated nothing.
+
+1. **Which nodes.** Only a node the installer itself copied from a repository
+   subdirectory: marker `.animastor-source.json` (no `.git`), repository = the
+   manifest's. The probe reports it as `animastor_source: true`. A git checkout
+   (a user's or third-party node) at another commit stays `incompatible` /
+   `review` and is never replaced.
+2. **Resolver.** Such a node behind the pin → `status: installed`,
+   `grade: outdated`, `action: update` (new action; `summary.update_plan`); not a
+   blocker (`incompatible` stays 0).
+3. **Plan.** `custom-nodes` step gets `update: [{id, label, from, to}]`; Actions:
+   `Update <node>: <old7> → <new7>`. No question — like the worker bundle refresh;
+   it runs also when the step is a noop (nothing missing) and in mode `existing`.
+4. **Engine** (`nodes.updateCustomNode`): clone + checkout the pin outside
+   `custom_nodes`, stage the subdirectory as `<ComfyUI>/.animastor-node-sources/<dir>.new`,
+   move the current copy to `<dir>.prev` (backup of the last update), put the new
+   one in place; a failed swap puts the old copy back; then the node's
+   `requirements.txt` (idempotent pip). Result `origin: updated`, `from`, `to`.
+5. **Restart.** ComfyUI imports custom nodes at startup only. Managed ComfyUI →
+   restarted (as for a fresh node). Platform ComfyUI → the node-deps gate gets
+   `codeChanged` and restarts it even though the node classes are present, when
+   the restart is allowed (`--restart-platform-comfy` or the recorded answer);
+   otherwise the result says the updated node is on disk but the old code still
+   runs (fix: restart from the platform console or `doctor --restart-platform-comfy`).
+
+Tests: `tests/installer-0215-node-update.test.js` (U1–U5; U5 = mode `existing`
+on a platform ComfyUI: node at the old commit → updated, ComfyUI restarted,
+second run changes nothing).
+
 ### Hub Artifact Serving (`gpu-hub/gpu-hub.js`)
 
 | Endpoint | Purpose | Auth |

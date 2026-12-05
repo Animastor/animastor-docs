@@ -86,8 +86,9 @@ build_<book_id>/voices/<character_id>/uploads/<cand>.<ext>  загруженны
 description, description_kind, model, seed, language, phrase_id, phrase_version, ref_text,
 comparison_policy_version, file, sha256, bytes, duration_sec, format, asr_transcript, asr_language,
 words (word-timestamps Whisper), verification_model, whisper_device, whisper_compute_type,
-faster_whisper_version, transcript_match, verification (passed|failed), verification_problems, job_id,
-finished_at` (+ `upload`, `ref_text_source` у загруженных).
+whisper_device_source, faster_whisper_version, transcript_match, verification (passed|failed),
+verification_problems, job_id, finished_at` (+ `upload`, `ref_text_source` у загруженных; у `failed` —
+`error`, `error_class`).
 
 **Сохранность.** «Очистить кэш» (`routes/book/cache-routes.cjs`) и `cleanup-service` удаляют всё в
 `build_<id>/` **кроме `voices/`** (`utils/build-dir.js`). `voices/` удаляется только вместе с книгой
@@ -121,6 +122,24 @@ finished_at` (+ `upload`, `ref_text_source` у загруженных).
   → файл в `uploads/`, задача `voice_reference` в режиме `upload`: `LoadAudio(образец)` →
   `SaveAudioAnimastorReference` (та же нормализация + Whisper). `ref_text` = транскрипт Whisper; пользователь
   может поправить его перед закреплением (`ref_text_source: user`).
+
+### 4.1 Сбой кандидата (2026-12-05)
+
+Статус кандидата сверяется с его задачей `gen_jobs` при `GET …/voice/candidates` (`voice-routes.js`
+`reconcilePending`):
+
+- задача `failed` / `cancelled` → кандидат `failed` с `error` и `error_class` задачи: UI показывает ошибку
+  вместо «создаётся…»; повтор — «Удалить» + «Создать кандидатов» (новая явная команда);
+- задача снова `queued` после неудачной попытки (retriable-ошибка: `transient`, `timeout`, `worker_offline`, …)
+  → кандидат остаётся `pending`, в ответе — `retry {attempt, max_attempts, error_class, error, not_before}`;
+  повтор идёт сам по retry policy оркестрации (`transient`: 2 повтора через 30 с и 120 с), без действий
+  пользователя; исчерпаны попытки → `failed`;
+- `pending` без строки `gen_jobs` дольше 10 мин → `failed`, `error_class: job_missing`.
+
+Падение ComfyUI во время задачи (05.12.2026, задача `28db6389`: нативный краш faster-whisper на CUDA, V100):
+воркер ≥ 3.0.1 замечает пропавший промпт и сразу отдаёт retriable `comfyui_restarted_prompt_lost` (§7.1);
+воркер 3.0.0 ждал `timeout_ms` (15 мин). Если воркер сам пропал, задачу возвращает в очередь sweeper
+(`worker_offline`), и она ждёт следующего воркера — кандидат при этом `pending` с `retry`.
 
 ## 5. Проверка кандидата
 
@@ -193,14 +212,30 @@ ASR не должен знать фразу, с которой его сверя
 включается в этот контракт именем класса — `SaveAudioAnimastorReference`. Менять выбор результата — только
 вместе с этим документом.
 
+Пропавший промпт (бандл 3.0.1): ComfyUI перестал отвечать во время задачи → воркер ждёт до
+`COMFY_RESTART_GRACE_MS` (120 с); ответил снова → проверка `/queue` + `/history` по `prompt_id`; промпта нет
+(или ComfyUI не вернулся за 120 с) → `error_class: transient`, `reason: "comfyui_restarted_prompt_lost: …"`,
+без ожидания `timeout_ms`. Пока у промпта нет записи в `/history`, очередь проверяется и раз в
+`COMFY_QUEUE_CHECK_MS` (5 с) — рестарт между двумя опросами тоже ловится. Неисправная `/queue` (не 2xx,
+не JSON) промпт «потерянным» не делает.
+
 ### 7.2 Нода `SaveAudioAnimastorReference`
 
 `animastor-worker/comfyui-nodes/animastor-voice-ref` (MIT). Входы: `audio`, `filename_prefix`, `language`,
-`whisper_model` (`small`|`medium`), `device` (`auto`|`cuda`|`cpu`), `compute_type` (`auto`|`float16`|`int8_float16`|`int8`).
-`device=auto`: CUDA float16, при ошибке — CPU int8; фактическое устройство пишется в JSON.
+`whisper_model` (`small`|`medium`), `device` (`auto`|`cpu`|`cuda`), `compute_type` (`auto`|`float16`|`int8_float16`|`int8`).
+
+**Устройство Whisper (нода 1.1.0, 2026-12-05): по умолчанию CPU, `int8`.** На V100 (sm_70, torch 2.10+cu128,
+ctranslate2 4.6.0) путь CUDA ронял весь процесс ComfyUI нативно — без исключения Python, поэтому CPU-фолбэк
+внутри ноды не срабатывал. CPU int8 на той же ноде: 11 с аудио за ≈2,1 с. Порядок выбора:
+переменная окружения процесса ComfyUI `ANIMASTOR_WHISPER_DEVICE=cpu|cuda|auto` → явный вход `device`
+`cpu`|`cuda` → `cpu`. Вход `device=auto` (его шлют боевые workflow) = значение по умолчанию, т. е. CPU;
+workflow не менялись. `ANIMASTOR_WHISPER_DEVICE=auto` = CUDA float16, затем CPU int8 — фолбэк ловит только
+ошибки Python, нативный краш по-прежнему роняет ComfyUI. GPU — только явно. Модель загружается один раз на
+процесс ComfyUI (кэш по размер/устройство/тип) и переиспользуется следующими задачами.
 JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `duration_sec`, `sample_rate`, `channels`,
 `language`, `verification_model`, `faster_whisper_version`, `ctranslate2_version`, `asr_transcript`, `asr_language`,
-`asr_language_probability`, `words [{w,start,end,p}]`, `whisper_device`, `compute_type`, `fallback_errors`.
+`asr_language_probability`, `words [{w,start,end,p}]`, `whisper_device`, `compute_type` (что реально работало),
+`whisper_device_requested`, `whisper_device_source` (`env`|`node_input`|`default`), `fallback_errors`.
 Идея нормализации — LocalText2Voice (MIT), код не заимствован.
 
 ### 7.3 Входные файлы
@@ -233,12 +268,15 @@ JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `
 - **Android**: редактирует `timbre`/`manner`; блок референсов — **GAP** (`ANDROID_WEB_PARITY.md`).
 - Полная «карточка героя» — отдельная задача.
 
-## 10. Модели и установка (`audio/qwen-tts`, ревизия 2026.11.12-r1)
+## 10. Модели и установка (`audio/qwen-tts`, ревизия 2026.12.05-r1)
 
-- Нода `animastor-voice-ref` — из **подкаталога** репозитория (`install.source.subdirectory`, commit-пин);
-  установщик 0.2.11 пишет `.animastor-source.json`, проба читает его.
+- Нода `animastor-voice-ref` — из **подкаталога** репозитория (`install.source.subdirectory`, commit-пин;
+  с 2026-12-05 — animastor-worker `3e8faab`, нода 1.1.0); установщик 0.2.11 пишет `.animastor-source.json`,
+  проба читает его. Установщик ≥ 0.2.15 обновляет такую ноду на старом commit до пина сам, в том числе в
+  mode `existing` (`INSTALLER_ARCHITECTURE.md` §7.13).
 - `faster-whisper==1.2.1`, `ctranslate2==4.6.0` (ветка CUDA 12 / cuDNN 9, как torch cu128 образа).
-  Путь CUDA на V100 (sm_70) — проверяется вживую; иначе CPU int8 (`small` на 15 с — приемлемо).
+  Путь CUDA на V100 (sm_70) роняет ComfyUI (2026-12-05) — Whisper на CPU int8 по умолчанию (§7.2).
+- **Открыто:** Qwen3-TTS грузится в bf16, у V100 (sm_70) нет нативной bf16 — оценить fp16 отдельной задачей.
 - **V100 (sm_70): torch не выше 2.10 для сборок CUDA 12.8.** Начиная с PyTorch 2.11 бинарники cu128/cu129 больше не
   содержат Volta (compute capability 7.0) — ради cuDNN 9.15.1; V100 остаётся только на cu126. Значит в образе
   `audio/qwen-tts` либо `torch<=2.10` + cu128, либо cu126-сборка (она публикуется до 2.14 включительно — с 2.15

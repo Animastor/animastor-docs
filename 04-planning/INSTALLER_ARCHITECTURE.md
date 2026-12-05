@@ -1298,6 +1298,55 @@ Tests: `tests/installer-0215-node-update.test.js` (U1–U5; U5 = mode `existing`
 on a platform ComfyUI: node at the old commit → updated, ComfyUI restarted,
 second run changes nothing).
 
+### 7.14 `doctor` and `boot` update the installer itself from the hub (installer 0.2.16)
+
+2026-12-05: after hub v0.4.4 (installer 0.2.15, worker bundle 3.0.1)
+`animastor doctor --yes --restart-platform-comfy` on the voice-ref node ran the
+LOCAL installer 0.2.14 with manifest 2026.11.12-r1: the node stayed on 0.2.14,
+and only a repeated curl bootstrap brought 0.2.15 — while every report named
+`doctor` as the way to update. 0.2.5—0.2.15 `preflightSelfUpdate` brought the
+management tools and the worker bundle to the RUNNING installer's version and
+never asked the hub about that installer.
+
+1. **Order.** `doctor` (and `boot`, which detaches `doctor --yes`) starts with
+   the hub check, before the banner, before `preflightSelfUpdate` and before
+   every early result. `install` is unchanged: the bootstrap already fetched
+   that bundle from the same hub.
+2. **What is compared.** `GET <hub>/installer/sha256` (version + sha256) and
+   `GET <hub>/worker-bundle/sha256` (version + sha256) against the local
+   installer version, the installed worker bundle version and the loaded
+   install manifests (`ai/install-manifests` `revision`).
+3. **Decision** (`hub-self-update.decideHubSelfUpdate`): a newer hub installer →
+   adopt; the same version with a different bundle sha256 than the one this
+   installation adopted (recorded in `install-state.json` `self_update`) →
+   adopt (the hub rebuilt the bundle: other manifests); a hub version older
+   than the local one → never a downgrade; an installed worker bundle behind
+   the hub → reported and refreshed by `preflightSelfUpdate`/the engine, not by
+   a second installer download.
+4. **Adoption.** `GET <hub>/installer/bundle` is downloaded to a temp dir,
+   verified against the published sha256 (a mismatch refuses the download), and
+   unpacked; `management.persistInstaller` replaces the persistent copy
+   (`<base>/installer`, what the `animastor` command runs) by rename. The
+   manifest revisions inside the bundle are compared with the local ones and
+   reported. The adopted version/sha256/manifest revision are recorded in
+   `install-state.json`.
+5. **Continue.** The running process's code cannot be replaced in place:
+   `doctor` re-executes the same argv from the adopted CLI (`stdio: inherit`,
+   `ANIMASTOR_SELF_UPDATE=1`), which then runs `preflightSelfUpdate` with the
+   adopted source (tools + worker bundle) and the rest of the run. `boot`
+   detaches `doctor --yes` of the adopted CLI before it exits 0 (it gives the
+   check an 8 s timeout so the platform's startup script is never stalled).
+6. **Offline / failure.** No network, a 5xx, a missing endpoint, a failed
+   download or an unwritable tools dir: the run continues on the local version
+   and the log says so (`the hub … is not reachable — continuing with the local
+   installer 0.2.14 …; nothing was updated`). The persistent copy is never left
+   half-written. `--no-self-update` skips the check (tests, deliberately pinned
+   nodes); the re-exec marker prevents a loop.
+
+Tests: `tests/installer-0216-doctor-self-update.test.js` (H1–H7: hub versions,
+decision, verified download, adoption + recorded sha256 + manifest comparison,
+offline/failed, `cmdInstall`/`cmdBoot` wiring, no-loop opt-out).
+
 ### Hub Artifact Serving (`gpu-hub/gpu-hub.js`)
 
 | Endpoint | Purpose | Auth |
@@ -1862,10 +1911,10 @@ Reuses installer engine primitives:
 | Endpoint | Used By | Purpose |
 |----------|---------|---------|
 | `GET /installer` | User (browser) | Bootstrap shell script |
-| `GET /installer/bundle` | Bootstrap script | Installer tar.gz |
-| `GET /installer/sha256` | Bootstrap script | Installer checksum |
+| `GET /installer/bundle` | Bootstrap script + `doctor`/`boot` self-update (0.2.16) | Installer tar.gz |
+| `GET /installer/sha256` | Bootstrap script + `doctor`/`boot` self-update (0.2.16) | Installer checksum |
 | `GET /worker-bundle` | Engine (`worker.js`) | Worker runtime bundle |
-| `GET /worker-bundle/sha256` | Engine + Bootstrap | Bundle checksum |
+| `GET /worker-bundle/sha256` | Engine + Bootstrap + `doctor`/`boot` self-update (0.2.16) | Bundle checksum |
 | `GET /workflow/:id` | Engine (`workflows.js`) | Baseline workflow JSON |
 | `POST {api}/worker/verify` | Engine (`worker.js`) | Worker registration check |
 

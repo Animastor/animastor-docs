@@ -179,7 +179,7 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 
 | Маршрут | Назначение |
 |---|---|
-| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned}], pending, reference_status, reference_outdated, design_description, phrase, duration_bounds_sec}`; `status` — `pending` / `ready` / `failed` |
+| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, error?, error_class?, retry?}], pending, reference_status, reference_outdated, design_description, phrase, duration_bounds_sec}`; `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
 | `POST /voice/candidates/design` | `{count, client_action}` — команда генерации; без `client_action.action_id` — 400 `no_user_action` |
 | `POST /voice/candidates/upload` | multipart: `file`, `ref_text`, **`client_action`** (JSON-строка того же вида) — тоже команда (транскрипция на GPU); до 20 МБ (413) |
 | `DELETE /voice/candidates/:name` | удалить кандидата (закреплённый — 409 `candidate_locked`) |

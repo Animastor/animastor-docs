@@ -164,8 +164,17 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 
 - **Закреплённый**: плеер, произнесённый текст (`ref_text`), строка «источник · модель · seed · файл»,
   «Открепить». При состоянии `missing` / `mismatch` вместо плеера — пояснение, что делать.
-- **Кандидаты**: у каждого плеер, строка «файл · источник · проверка», «Закрепить». Закреплённый в списке не
-  повторяется.
+- **Кандидаты**: у каждого плеер, строка «файл · источник · проверка», «Сделать референсом» (до 05.12 —
+  «Закрепить»; только `ready` + `verification: passed`). Закреплённый в списке не повторяется.
+- **Непрошедший кандидат** (`ready`, не `passed`, 2026-12-05, `VOICE_REFERENCES.md` §5.4): «Распознано: …» по
+  `transcript_diff` — слово `insert` (услышано, нет во фразе) выделено, `delete` (есть во фразе, не услышано)
+  зачёркнуто; строка «расхождение N % при пороге M %» (`transcript_cer`, `transcript_cer_max`, один знак). При
+  `overridable: true` — кнопка «Использовать всё равно» → подтверждение («Автоматическая проверка не пройдена…»)
+  → `POST /voice/reference {name, locked: true, override: true}`. Без подтверждения запрос не уходит.
+- **Подсказка** «Референса пока нет. Прослушайте кандидатов и нажмите «Сделать референсом» у подходящего» —
+  когда референса нет и есть хотя бы один `ready` кандидат.
+- **«подтверждён вручную»** — бейдж в заголовке у референса, закреплённого в обход проверки
+  (`reference_verification_override` списка или `voice.reference.verification_override`).
 - **«Создать кандидатов»** — единственная команда генерации в карточке. Выполняется только по этому нажатию; в
   запросе — `client_action {kind: "user_click", source: "hero_card.voice_design", action_id, trusted}`, как у
   `/regenerate` ([`COMMAND_ONLY_GENERATION.md`](../architecture/COMMAND_ONLY_GENERATION.md)). Недоступна, пока тембр
@@ -179,11 +188,11 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 
 | Маршрут | Назначение |
 |---|---|
-| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, error?, error_class?, retry?}], pending, reference_status, reference_outdated, design_description, phrase, duration_bounds_sec}`; `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
+| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, asr_transcript, transcript_cer, transcript_cer_max, comparison_policy_version, transcript_diff, overridable, verification_override, error?, error_class?, retry?}], pending, reference_status, reference_outdated, reference_verification_override, design_description, phrase, duration_bounds_sec}`; `transcript_diff` — `[{op: equal\|insert\|delete, text}]` или `null` (не designed / не готов); `overridable` — сервер примет `override: true` (2026-12-05, `VOICE_REFERENCES.md` §5.2, §5.4); `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
 | `POST /voice/candidates/design` | `{count, client_action}` — команда генерации; без `client_action.action_id` — 400 `no_user_action` |
 | `POST /voice/candidates/upload` | multipart: `file`, `ref_text`, **`client_action`** (JSON-строка того же вида) — тоже команда (транскрипция на GPU); до 20 МБ (413) |
 | `DELETE /voice/candidates/:name` | удалить кандидата (закреплённый — 409 `candidate_locked`) |
-| `POST /voice/reference` | `{name, locked: true}` — закрепить кандидата; `ref_text` — необязательная правка текста загруженного образца |
+| `POST /voice/reference` | `{name, locked: true}` — закрепить кандидата; `ref_text` — необязательная правка текста загруженного образца; `override: true` — «Использовать всё равно» для кандидата, не прошедшего только сверку текста (без флага — 409 `candidate_not_verified` с `overridable`; формат/длительность — 409 `candidate_not_overridable`); в ответе `verification_override` |
 | `DELETE /voice/reference` | открепить (файл остаётся) |
 | `GET /voice/file/:name` | аудио для плеера (`audio/wav`) |
 | `GET /looks/:lookId/image` | референс-картинка облика — **шаг 7**, сейчас 404 |
@@ -294,7 +303,7 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
    без него — 400 `no_user_action`.
 2. **Список кандидатов** приходит со `status` (`pending` / `ready` / `failed`), `verification_problems`, `pinned`;
    `pending` на верхнем уровне — признак опроса раз в 3 с. Закреплять можно только `ready` с `verification: passed`
-   (иначе 409 `candidate_not_verified`).
+   (иначе 409 `candidate_not_verified`) — или, с 2026-12-05, явным `override: true` при `overridable` (§6).
 3. **`voice.reference_outdated`** — новое вычисляемое поле в `GET /book` (см. §6).
 4. **Битый файл с неканоническим именем** — `DELETE /book/:id/hero-files?file=<имя>` (§7).
 5. **Ошибки** приходят как `{error: <код>, message}`: показывать `message`, код — для ветвлений (`rev_conflict`).

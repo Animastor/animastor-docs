@@ -507,6 +507,9 @@ ref)`, `listVoiceIds`, `voiceDesignDescription`, `cleanVoiceDescription`. Зад
   В21): загруженная запись делается не из текста тембра, поэтому `source_timbre_sha256` у неё не пишется и
   `reference_outdated` всегда `false`. **Без автозапуска**: перегенерация — только явной командой «Создать
   кандидатов».
+- **`verification_override`** (boolean, пишется только `true`; vbook-runtime ≥ 0.8.1, решение владельца 05.12):
+  автоматическая сверка не прошла, человек закрепил кандидата явно («Использовать всё равно»); `verification` при
+  этом `passed`. Подробно — `VOICE_REFERENCES.md` §5.4.
 - **Кандидаты** (`ref_01.wav`, `ref_02.wav`, …) — контент: лежат в `build_<book_id>/voices/<id>/`, в `.vbook` не
   попадают. В файле героя — только закреплённый.
 - **`locked: true`** — автоматическая замена запрещена. Замена, перегенерация, снятие — только явной командой.
@@ -1199,7 +1202,7 @@ pronunciation», а рассуждающая модель без выключе�
 | `POST /candidates/upload` multipart `file`, `ref_text?`, `client_action` (JSON) | свой образец (`singleUpload`, до 20 МБ; wav, mp3, ogg, flac) | 400 `no_user_action` / `bad_request`, 413 `file_too_large`, 415 `bad_media_type`, 409 `reference_locked` / `book_not_v2` |
 | `DELETE /candidates/:name` | удалить кандидата | 400 `invalid_name`, 404 `candidate_not_found`, 409 `candidate_locked` / `candidate_pending` |
 | `GET /file/:name` | аудио кандидата (`audio/wav`) | 400 `invalid_name`, 404 `not_found` |
-| `POST /reference` `{name, locked: true, ref_text?}` | закрепить (пишет `source_timbre_sha256`) | 400 `invalid_name` / `locked_required`, 409 `candidate_not_verified` / `candidate_not_ready` / `candidate_file_changed` / `ref_text_required` / `book_not_v2` |
+| `POST /reference` `{name, locked: true, ref_text?, override?}` | закрепить (пишет `source_timbre_sha256`); `override: true` — в обход сверки текста (`VOICE_REFERENCES.md` §5.4) | 400 `invalid_name` / `locked_required` / `bad_request` (override не boolean), 409 `candidate_not_verified` / `candidate_not_overridable` / `candidate_not_ready` / `candidate_file_changed` / `ref_text_required` / `book_not_v2` |
 | `DELETE /reference` | открепить (файл остаётся) | 404 |
 
 `name` — имя файла кандидата `<id>.wav` (кандидат и закреплённый референс — один файл). Текст `ref_text` формы

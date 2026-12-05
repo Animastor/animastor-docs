@@ -24,6 +24,9 @@ All notable changes to Animastor are documented here.
   подтверждением, «Сделать референсом», подсказка в блоке без референса, бейдж «подтверждён вручную»
   (`05-frontend/HERO_CARD.md` §6). Android 0.3.10 (23).
 - **Whisper medium** не замерялся и модель не менялась: систематических ошибок small не найдено (§5.2).
+- **Нормативная схема:** `architecture/schemas/animastor.character-1.schema.json` синхронизирована с пакетом
+  vbook-runtime 0.8.1 (`verification_override` — boolean, пишется только true); тест
+  `character-validator` требует байтового равенства копии в docs — без этой правки пакетный сьют падает.
 - Выкатки нет.
 
 ### Референсы голоса: faster-whisper на CPU, воркер 3.0.1, установщик 0.2.15 (ветки `fix/voice-ref-whisper-cpu`, `fix/installer-0215-voice-ref`)

@@ -27,6 +27,8 @@
 7. Сверка транскрипта — после нормализации, **по CER ≤ 0.05** (решение владельца 05.12, policy 2, §5.2; до этого —
    строгое равенство, policy 1). Кандидатов 3, отбраковка допустима; кандидата, отбракованного только по тексту,
    человек может закрепить явно — «Использовать всё равно» (§5.4).
+   Итог проверки — трёхуровневый `approved` / `review` / `retry_needed` по CER и звуку до/после фразы (решение
+   владельца 05.12, policy 3, §5.6); метрика остаётся CER, взвешенный WER не используется.
 8. Нарратору референс делается по **полному описанию** (тембр + подача рассказчика, фраза
    повествовательная); героям — нейтрально, по тембру, фраза разговорная нейтральная.
 9. Копию 48 кГц не делаем — Qwen работает в 24 кГц.
@@ -154,17 +156,19 @@ WAV PCM s16le, mono, 24 кГц, bit-exact (без тегов кодировщи�
 
 ### 5.2 Сверка транскрипта (policy 2, 2026-12-05)
 
+С policy 3 (§5.6) этот порог — граница уровня `approved`; между 0.05 и 0.08 — `review`, выше — `retry_needed`.
+
 Обе строки: NFC → casefold (нижний регистр, ß→ss) → ё→е → пунктуация и символы → пробел → схлопнутые
 пробелы. **CER** = расстояние Левенштейна по символам (code points, пробелы считаются) / длина ожидаемой
 строки. Совпадение — **CER ≤ 0.05** (`TRANSCRIPT_CER_MAX`); пустая ожидаемая или распознанная строка — не
 совпадение. Иначе `transcript_mismatch` → `verification: failed`. В метаданные кандидата пишутся
-`transcript_cer` (4 знака), `transcript_cer_max`, `comparison_policy_version: 2`. Изменение правил → новый
-`comparison_policy_version`. Whisper запускается **без** подсказки (prompt) — ASR не должен знать фразу, с
+`transcript_cer` (4 знака), `transcript_cer_max`, `comparison_policy_version` (сейчас 3, §5.6). Изменение правил →
+новый `comparison_policy_version`. Whisper запускается **без** подсказки (prompt) — ASR не должен знать фразу, с
 которой его сверяют.
 
 **Одно ядро.** `compareTranscript(expected, actual, {maxCer})` (`backend/src/audio/voice-references.js`) —
-единственное место, где решается совпадение: приём кандидата, пересчёт (§5.5) и будущий автореференс
-вызывают его; порог — параметр (по умолчанию 0.05; `maxCer: 0` — равенство policy 1). Для UI —
+единственное место, где решается совпадение текста; его вызывает `candidateVerdict` (§5.6), а её — приём
+кандидата, пересчёт (§5.5) и будущий автореференс; порог — параметр (по умолчанию 0.05; `maxCer: 0` — равенство policy 1). Для UI —
 `transcriptDiff`: пословный diff (`equal` / `insert` — услышано, но нет во фразе / `delete` — есть во фразе, не
 услышано); слова сравниваются после той же нормализации, текст — в исходном написании.
 
@@ -212,6 +216,9 @@ CPU int8 на тех же файлах (время, CER).
   публикации 0.8.1 и обновления lock (ветка `feat/vbook-runtime-081-verification-override`). До этого признак —
   в метаданных кандидата и в `GET …/voice/candidates` (`reference_verification_override`).
 - Ответ пина — `verification_override: true|false`; лог `[VOICE-REF] … VERIFICATION OVERRIDE (person)`.
+- С policy 3 (§5.6): кандидат `review` закрепляется **без** override (он `passed`); `head_excess` / `tail_excess`
+  (лишний звук до/после фразы) — как `format`: **не** overridable, 409 `candidate_not_overridable` — такой звук
+  клонируется в каждый чанк.
 - UI (оба фронта): у непрошедшего кандидата — «Распознано: …» с подсветкой расхождений (`transcript_diff`),
   «расхождение N % при пороге M %», кнопка «Использовать всё равно» (только при `overridable: true`) →
   подтверждение → пин с `override: true`. Закреплённый так референс помечен «подтверждён вручную»
@@ -219,12 +226,92 @@ CPU int8 на тех же файлах (время, CER).
 
 ### 5.5 Пересчёт по новой политике (без синтеза)
 
-Готовый designed-кандидат с `comparison_policy_version` меньше текущей сверяется заново из сохранённых `ref_text`
-и `asr_transcript` — при чтении списка (`GET …/voice/candidates`) и перед закреплением. Переписываются
-`transcript_*`, `comparison_policy_version`, `verification`, `verification_problems` (прочие проблемы — `format`,
-`too_short`, `too_long`, `no_transcript` — сохраняются); добавляются `rechecked_from_policy_version`, `rechecked_at`.
-Пишется один раз; GPU и Whisper не нужны. Так кандидаты 05.12 (`cmxad53h68818c01`, `cmxad53h70c08a02`) станут
-`passed` при первом открытии карточки после выкатки backend.
+Готовый designed-кандидат с `comparison_policy_version` меньше текущей (3) получает вердикт заново (§5.6) из
+сохранённых `ref_text`, `asr_transcript`, `words` и `duration_sec` — при чтении списка (`GET …/voice/candidates`) и
+перед закреплением. Переписываются `transcript_*`, `verdict*`, `head_check`, `tail_check`,
+`comparison_policy_version`, `verification`, `verification_problems` (`format`, `too_short`, `too_long` —
+сохраняются; `transcript_mismatch`, `no_transcript`, `head_excess`, `tail_excess` — вычисляются заново);
+добавляются `rechecked_from_policy_version`, `rechecked_at`. Пишется один раз; GPU и Whisper не нужны; `words`
+остаются в метаданных (в ответ API не идут). Policy 1 → 2 (05.12): кандидаты `cmxad53h68818c01`,
+`cmxad53h70c08a02` стали `passed`; policy 2 → 3: оба — `approved` (§5.6). Кандидат без `words` (так в метаданных не
+бывает с ноды 1.0.0) получает `review` с `timing_unavailable`. Файл героя пересчёт не трогает: уже закреплённый
+референс остаётся годным, даже если его кандидат теперь `retry_needed`.
+
+### 5.6 Вердикт кандидата: approved / review / retry_needed, начало и хвост (policy 3, 2026-12-06)
+
+Решение владельца 05.12. Образец — LocalText2Voice (github.com/estebanstifli/LocalText2Voice, **MIT**):
+`app/core/transcript_similarity.py` (итог approved ≥ 92 / review 85–92 / retry_needed < 85 по взвешенным WER/CER) и
+`app/core/audio_tail_review.py` (звук после последнего слова по word-timestamps). Перенесена **идея**, код свой.
+Отличия: метрика остаётся CER (§5.2) — взвешенный WER для русского дважды штрафует слитно/раздельно («не
+громкая» / «негромкая»: одно слово против двух); проверяется и звук **до** первого слова (случай лишнего «В»).
+
+**Ядро** — `candidateVerdict({refText, asrTranscript, words, durationSec, problems}, policy)`
+(`backend/src/audio/voice-references.js`): чистая функция без I/O и без привязки к источнику кандидата; её
+вызывают приём designed-кандидата, пересчёт (§5.5) и будущий автореференс. Пороги — параметр `policy` (любое
+подмножество `VERDICT_POLICY`); `verdictIsBetter(a, b)` выбирает лучшего из нескольких (ранг, затем `score`).
+
+| Порог (`VERDICT_POLICY`) | Значение | Смысл |
+|---|---|---|
+| `cer_approved_max` | 0.05 | CER ≤ — текст `approved` (= `TRANSCRIPT_CER_MAX`, §5.2) |
+| `cer_review_max` | 0.08 | CER ≤ — `review` (`transcript_review`); выше — `transcript_mismatch` |
+| `head_margin_sec` / `tail_margin_sec` | 0.4 | допустимый звук до первого / после последнего слова фразы |
+| `head_review_sec` / `tail_review_sec` | 0.5 | превышение запаса больше — `review` (`head_review` / `tail_review`) |
+| `head_retry_sec` / `tail_retry_sec` | 1.0 | превышение запаса больше — `retry_needed` (`head_excess` / `tail_excess`) |
+
+**Начало и хвост.** Слова Whisper (`words [{w, start, end, p}]` ноды, §7.2; хранятся в метаданных кандидата)
+нормализуются как в §5.2 и выравниваются с фразой (LCS по словам; слово совпадает, если равно или — при длине
+≥ 4 — отличается одной буквой: «фрохожие» = «прохожие»). Начало = `start` первого выровненного слова, хвост =
+`duration_sec` − `end` последнего. Слова, которых нет во фразе (лишнее «В» на атаке, «галлюцинация» после конца),
+считаются звуком вне фразы и попадают в `extra_words`. Превышение = звук − запас; сравнение в миллисекундах.
+`head_check` / `tail_check` = `{status: ok|review|retry_needed|unavailable, raw_sec, excess_sec, risk_percent, word,
+at_sec, extra_words}`; `risk_percent` — прозрачная шкала (0–30 в норме, 30–70 review, 70–100 retry), не
+вероятность. Нет `words` или длительности → `unavailable` → `review` (`timing_unavailable`). Ограничение: Whisper
+часто ставит `start` первого слова в 0 даже после короткой тишины, поэтому тишина в начале занижается; лишние
+распознанные слова и поздний старт фразы ловятся.
+
+**Итог.**
+- `retry_needed` — есть проблема: `transcript_mismatch`, `no_transcript`, `head_excess`, `tail_excess`, `format`,
+  `too_short`, `too_long`. При непрошедшем тексте начало/хвост не оцениваются (нечего выравнивать).
+- `review` — проблем нет, есть предупреждение: `transcript_review`, `head_review`, `tail_review`, `timing_unavailable`.
+- `approved` — ни того, ни другого.
+- `score` = 100·(1 − CER) − 0.35·max(risk начала, risk хвоста) — для выбора между кандидатами одного ранга.
+
+**Совместимость.** `verification` остаётся: `approved` и `review` → `passed` (закрепляется как раньше; старые
+клиенты видят «проверка пройдена»), `retry_needed` → `failed`. «Использовать всё равно» — только при проблемах ⊆
+{`transcript_mismatch`, `no_transcript`} (§5.4). Метаданные кандидата: `verdict`, `verdict_warnings`,
+`verdict_score`, `verdict_policy` (пороги, с которыми считано), `head_check`, `tail_check`,
+`transcript_cer_review_max`, `comparison_policy_version: 3`. API списка (`HERO_CARD.md` §6): `verdict`,
+`verdict_warnings`, `head_check` / `tail_check` (`status`, `raw_sec`, `excess_sec`, `extra_words`),
+`transcript_cer_review_max`. Файл героя не меняется (`verification: passed`); признак `review` у закреплённого
+референса — только в метаданных кандидата. Загруженные образцы (`uploaded`) вердикт не получают — их текст
+подтверждает человек (§4).
+
+**Почему 0.08 (чувствительность, все шаблонные фразы, `voice-reference-phrases.json`).** Как в §5.2: CER
+искажения фразы против эталона.
+
+| Фраза | выпало 1 слово | выпало 2 соседних | повтор 1 слова | обрыв (3 слова) |
+|---|---|---|---|---|
+| ru narrative | 0.014–0.070 (≤ 0.08: 23/23) | 0.049–0.127 (9/22) | 0.014–0.070 | 0.176 |
+| ru conversational | 0.016–0.104 (16/19) | 0.048–0.152 (5/18) | 0.016–0.104 | 0.208 |
+| en narrative | 0.012–0.060 (29/29) | 0.036–0.096 (23/28) | 0.012–0.060 | 0.108 |
+| en conversational | 0.016–0.062 (29/29) | 0.047–0.093 (21/28) | 0.016–0.062 | 0.140 |
+| de narrative | 0.017–0.050 (32/32) | 0.039–0.088 (29/31) | 0.017–0.050 | 0.111 |
+| de conversational | 0.022–0.060 (26/26) | 0.052–0.105 (15/25) | 0.022–0.060 | 0.149 |
+
+0.08 — полоса «одно слово»: потеря или повтор одного слова почти всегда `review` (кроме длинных слов разговорной
+русской фразы — те `retry_needed` с override), обрыв фразы — всегда `retry_needed`. При 0.10 в en/de в `review`
+попадали бы почти все потери двух слов подряд (28/28, 31/31). Реальные данные: три кандидата диктора 05.12 (книга
+`ba_1796217350210`) — `approved`:
+
+| Кандидат | CER | начало | хвост |
+|---|---|---|---|
+| `cmxad53h68818c01` (15,52 с) | 0.0070 | 0 с | 0,76 с (превышение 0,36) |
+| `cmxad53h70c08a02` (14,64 с) | 0.0211 | 0,26 с, `extra_words: ["В"]` | 0,14 с |
+| `cmxad53gzde6df30` (11,28 с) | 0.0141 | 0 с | 0,20 с |
+
+Тесты: `backend/tests/voice-references.test.js` (пороги, границы, начало/хвост на синтетических таймингах,
+пересчёт 2 → 3, реальные кандидаты — фикстура `tests/fixtures/voice-ref-ba-narrator-20261205.json`),
+`orch-v2-integration.test.js` (поля API). UI — `HERO_CARD.md` §6, паритет — `ANDROID_WEB_PARITY.md` (2026-12-06).
 
 ## 6. Озвучка
 
@@ -301,6 +388,7 @@ JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `
 `language`, `verification_model`, `faster_whisper_version`, `ctranslate2_version`, `asr_transcript`, `asr_language`,
 `asr_language_probability`, `words [{w,start,end,p}]`, `whisper_device`, `compute_type` (что реально работало),
 `whisper_device_requested`, `whisper_device_source` (`env`|`node_input`|`default`), `fallback_errors`.
+`words` — вход проверки начала и хвоста (§5.6); backend хранит их в метаданных кандидата.
 Идея нормализации — LocalText2Voice (MIT), код не заимствован.
 
 ### 7.3 Входные файлы
@@ -333,6 +421,8 @@ JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `
 - **Android**: редактирует `timbre`/`manner`; блок референсов — **GAP** (`ANDROID_WEB_PARITY.md`).
 - **Карточка героя (оба фронта, 2026-12-05)**: «Сделать референсом» (было «Закрепить»), подсказка в блоке без
   референса, распознанный текст с подсветкой и «Использовать всё равно» (§5.4) — `05-frontend/HERO_CARD.md` §6.
+- **Вердикт (оба фронта, 2026-12-06)**: `review` — «Сделать референсом» и жёлтая строка «Проверьте: <причины>»,
+  `retry_needed` из-за начала/хвоста — секунды и лишние слова (§5.6) — `05-frontend/HERO_CARD.md` §6.
 - Полная «карточка героя» — отдельная задача.
 
 ## 10. Модели и установка (`audio/qwen-tts`, ревизия 2026.12.05-r1)
@@ -364,3 +454,5 @@ JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `
 - Нет автоматического создания кандидатов (только явная команда).
 - Нет смены модели Whisper без замера (small остаётся, §5.2); нет переписывания `ref_text` designed-кандидата
   распознанным текстом — клон получает фразу-шаблон.
+- Нет обрезки тишины/шума в начале и конце кандидата: проверка (§5.6) только оценивает, файл не меняется
+  (sha256 — по звуку как есть). Нет взвешенного WER и нет вердикта у загруженных образцов.

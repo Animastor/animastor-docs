@@ -171,6 +171,15 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
   зачёркнуто; строка «расхождение N % при пороге M %» (`transcript_cer`, `transcript_cer_max`, один знак). При
   `overridable: true` — кнопка «Использовать всё равно» → подтверждение («Автоматическая проверка не пройдена…»)
   → `POST /voice/reference {name, locked: true, override: true}`. Без подтверждения запрос не уходит.
+- **Вердикт** (policy 3, 2026-12-06, `VOICE_REFERENCES.md` §5.6): `approved` — как `passed`. `review`
+  (`verification: passed`) — «Сделать референсом» доступна, состояние «проверьте» (жёлтое) и жёлтая строка
+  «Проверьте: <причины через «; »>» по `verdict_warnings`: `transcript_review` — «текст расходится на N % (без
+  пометки — до M %)» + «Распознано: …»; `head_review` / `tail_review` — «до первого слова N с тишины или шума» /
+  «после последнего слова N с тишины или шума», при `extra_words` — «в начале лишнее «…», до первого слова N с» /
+  «после последнего слова лишнее «…», N с»; `timing_unavailable` — «нет разметки слов — начало и конец не
+  проверены». `retry_needed` — как непрошедший; при `head_excess` / `tail_excess` — та же строка с секундами (не
+  жёлтая), «Использовать всё равно» нет (`overridable: false`). Сервер без `verdict` — поведение прежнее.
+  Ключи i18n одинаковые: `hero_ref_cand_review`, `hero_ref_review`, `hero_ref_note_*`; секунды — один знак.
 - **Подсказка** «Референса пока нет. Прослушайте кандидатов и нажмите «Сделать референсом» у подходящего» —
   когда референса нет и есть хотя бы один `ready` кандидат.
 - **«подтверждён вручную»** — бейдж в заголовке у референса, закреплённого в обход проверки
@@ -188,7 +197,7 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 
 | Маршрут | Назначение |
 |---|---|
-| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, asr_transcript, transcript_cer, transcript_cer_max, comparison_policy_version, transcript_diff, overridable, verification_override, error?, error_class?, retry?}], pending, reference_status, reference_outdated, reference_verification_override, design_description, phrase, duration_bounds_sec}`; `transcript_diff` — `[{op: equal\|insert\|delete, text}]` или `null` (не designed / не готов); `overridable` — сервер примет `override: true` (2026-12-05, `VOICE_REFERENCES.md` §5.2, §5.4); `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
+| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, asr_transcript, transcript_cer, transcript_cer_max, comparison_policy_version, transcript_diff, overridable, verification_override, verdict, verdict_warnings, transcript_cer_review_max, head_check, tail_check, error?, error_class?, retry?}], pending, reference_status, reference_outdated, reference_verification_override, design_description, phrase, duration_bounds_sec}`; `transcript_diff` — `[{op: equal\|insert\|delete, text}]` или `null` (не designed / не готов); `overridable` — сервер примет `override: true` (2026-12-05, `VOICE_REFERENCES.md` §5.2, §5.4); `verdict` — `approved` / `review` / `retry_needed` или `null` (загруженный образец, старые данные), `verdict_warnings` — причины `review`, `head_check` / `tail_check` — `{status, raw_sec, excess_sec, extra_words}` или `null` (2026-12-06, §5.6); `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
 | `POST /voice/candidates/design` | `{count, client_action}` — команда генерации; без `client_action.action_id` — 400 `no_user_action` |
 | `POST /voice/candidates/upload` | multipart: `file`, `ref_text`, **`client_action`** (JSON-строка того же вида) — тоже команда (транскрипция на GPU); до 20 МБ (413) |
 | `DELETE /voice/candidates/:name` | удалить кандидата (закреплённый — 409 `candidate_locked`) |

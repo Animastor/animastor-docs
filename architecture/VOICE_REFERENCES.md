@@ -24,7 +24,9 @@
 5. Проверка Whisper'ом — на облачном аудио-инстансе рядом с ComfyUI; модели в `/home`.
 6. **Без совместимости со старыми данными**: нет фолбэка «VoiceDesign на каждый чанк», нет миграций,
    голоса формата «только `instruction`» не читаются. Legacy-оркестрация аудио не делает (§6.3).
-7. Сверка транскрипта — **строгая** после нормализации (§5.2). Кандидатов 3, отбраковка допустима.
+7. Сверка транскрипта — после нормализации, **по CER ≤ 0.05** (решение владельца 05.12, policy 2, §5.2; до этого —
+   строгое равенство, policy 1). Кандидатов 3, отбраковка допустима; кандидата, отбракованного только по тексту,
+   человек может закрепить явно — «Использовать всё равно» (§5.4).
 8. Нарратору референс делается по **полному описанию** (тембр + подача рассказчика, фраза
    повествовательная); героям — нейтрально, по тембру, фраза разговорная нейтральная.
 9. Копию 48 кГц не делаем — Qwen работает в 24 кГц.
@@ -86,9 +88,11 @@ build_<book_id>/voices/<character_id>/uploads/<cand>.<ext>  загруженны
 description, description_kind, model, seed, language, phrase_id, phrase_version, ref_text,
 comparison_policy_version, file, sha256, bytes, duration_sec, format, asr_transcript, asr_language,
 words (word-timestamps Whisper), verification_model, whisper_device, whisper_compute_type,
-whisper_device_source, faster_whisper_version, transcript_match, verification (passed|failed),
-verification_problems, job_id, finished_at` (+ `upload`, `ref_text_source` у загруженных; у `failed` —
-`error`, `error_class`).
+whisper_device_source, faster_whisper_version, transcript_match, transcript_cer, transcript_cer_max,
+verification (passed|failed), verification_problems, job_id, finished_at` (+ `upload`, `ref_text_source` у
+загруженных; у `failed` — `error`, `error_class`; после пересчёта — `rechecked_from_policy_version`,
+`rechecked_at` (§5.5); после закрепления в обход проверки — `verification_override: true`,
+`verification_override_at`, `verification_override_problems` (§5.4)).
 
 **Сохранность.** «Очистить кэш» (`routes/book/cache-routes.cjs`) и `cleanup-service` удаляют всё в
 `build_<id>/` **кроме `voices/`** (`utils/build-dir.js`). `voices/` удаляется только вместе с книгой
@@ -107,7 +111,7 @@ verification_problems, job_id, finished_at` (+ `upload`, `ref_text_source` у з
   → воркер: VoiceDesign(описание, фраза-шаблон языка книги, seed) → SaveAudioAnimastorReference
             (ffmpeg → WAV s16le mono 24 кГц; faster-whisper; JSON в RIFF LIST/INFO/ICMT)
   → приём: WAV-валидатор → onArtifactPlaced: JSON из RIFF, LIST вырезается, sha256 хранимого файла,
-           строгая сверка транскрипта, метаданные кандидата
+           сверка транскрипта (CER, §5.2), метаданные кандидата
 [пользователь слушает, «Выбрать и закрепить»]
   → POST /voices/:id/reference {candidate_id} → voices.json[id].reference (locked)
 [генерация аудио сцены]
@@ -116,7 +120,7 @@ verification_problems, job_id, finished_at` (+ `upload`, `ref_text_source` у з
 ```
 
 - Фразы-шаблоны — `backend/ai/voice-reference-phrases.json` (ru, en, de; `narrative` для нарратора,
-  `conversational` для героев; 8–15 с речи; **без цифр** — сверка строгая). Изменение текста → новая `version`.
+  `conversational` для героев; 8–15 с речи; **без цифр** — числа нормализация не раскрывает). Изменение текста → новая `version`.
 - Число кандидатов по умолчанию 3 (максимум 5). Seed каждого — случайный, сохраняется в метаданных и в `reference.seed`.
 - Загрузка своего образца: `POST /voices/:id/references/upload` (сырое тело `audio/wav|mpeg|ogg|flac`, ≤ 20 МБ)
   → файл в `uploads/`, задача `voice_reference` в режиме `upload`: `LoadAudio(образец)` →
@@ -148,18 +152,79 @@ verification_problems, job_id, finished_at` (+ `upload`, `ref_text_source` у з
 WAV PCM s16le, mono, 24 кГц, bit-exact (без тегов кодировщика). Длительность 4…20 с
 (`MIN_DURATION_SEC`/`MAX_DURATION_SEC`); вне границ → `too_short` / `too_long`.
 
-### 5.2 Строгая сверка транскрипта (policy 1)
+### 5.2 Сверка транскрипта (policy 2, 2026-12-05)
 
 Обе строки: NFC → casefold (нижний регистр, ß→ss) → ё→е → пунктуация и символы → пробел → схлопнутые
-пробелы. Совпадение — **равенство**. Иначе `transcript_mismatch` → `verification: failed`.
-Изменение правил → новый `comparison_policy_version`. Whisper запускается **без** подсказки (prompt) —
-ASR не должен знать фразу, с которой его сверяют.
+пробелы. **CER** = расстояние Левенштейна по символам (code points, пробелы считаются) / длина ожидаемой
+строки. Совпадение — **CER ≤ 0.05** (`TRANSCRIPT_CER_MAX`); пустая ожидаемая или распознанная строка — не
+совпадение. Иначе `transcript_mismatch` → `verification: failed`. В метаданные кандидата пишутся
+`transcript_cer` (4 знака), `transcript_cer_max`, `comparison_policy_version: 2`. Изменение правил → новый
+`comparison_policy_version`. Whisper запускается **без** подсказки (prompt) — ASR не должен знать фразу, с
+которой его сверяют.
+
+**Одно ядро.** `compareTranscript(expected, actual, {maxCer})` (`backend/src/audio/voice-references.js`) —
+единственное место, где решается совпадение: приём кандидата, пересчёт (§5.5) и будущий автореференс
+вызывают его; порог — параметр (по умолчанию 0.05; `maxCer: 0` — равенство policy 1). Для UI —
+`transcriptDiff`: пословный diff (`equal` / `insert` — услышано, но нет во фразе / `delete` — есть во фразе, не
+услышано); слова сравниваются после той же нормализации, текст — в исходном написании.
+
+**Почему 0.05 (разбор 05.12, книга `ba_1796217350210`, диктор, Whisper small CPU int8).** Policy 1 отбраковала
+оба кандидата, владелец прослушал — текст точный:
+
+| Кандидат | Распознано (отличия) | CER |
+|---|---|---|
+| `cmxad53h68818c01` (15,5 с) | «не громкая» вместо «негромкая» (p = 0,55); запятые, «тёплый» | 0.0070 |
+| `cmxad53h70c08a02` (14,6 с) | лишнее «В» в начале (0–0,26 с, p = 0,97); «не громкая»; «теплый» | 0.0211 |
+
+Ошибки — орфография/сегментация распознавания, не нормализация (ё, дефисы, пунктуация уже снимаются; чисел во
+фразах нет). Порог 0.05 — запас ×2,4 над худшим замером и при этом ловит выпавшее слово «негромкая» (0.070),
+«спокойно» в разговорной фразе (0.072), выпавшее придаточное (0.28). Цена: замена одного короткого слова
+(«город» → «дом», 0.028; «окна» → «двери», 0.038) проходит — VoiceDesign слов не подменяет, а грубые сбои
+(пропуск, повтор, обрыв) дают CER выше порога. При 0.1 проходило бы выпавшее целое слово. Остаток ложных
+отбраковок закрывает §5.4.
+
+**Модель Whisper.** Small систематически не ошибается в звучании: расхождения — слитно/раздельно «не» и
+одно лишнее короткое слово на атаке. Поэтому medium не замерялся и модель не менялась (условие задачи 05.12:
+без замера модель не менять). Пересмотреть при новых ложных отбраковках с CER > 0.05 — сначала замер medium
+CPU int8 на тех же файлах (время, CER).
 
 ### 5.3 sha256
 
 Считает **backend** по файлу ровно в том виде, в котором он хранится и уходит в `LoadAudio`.
 Чанк `LIST/INFO` вырезается при сохранении (канонический файл = `RIFF/WAVE` + `fmt ` + `data`): так
 `LoadAudio` читает простой PCM, а sha256 зависит только от звука.
+
+### 5.4 «Использовать всё равно» — закрепление в обход проверки (решение владельца 05.12)
+
+Кандидат, не прошедший **только сверку текста** (`verification_problems` ⊆ {`transcript_mismatch`,
+`no_transcript`}, `source: designed`, `status: ready`), человек может закрепить явно, прослушав его:
+
+- `POST …/voice/reference {name, locked: true, override: true}`. Без флага — как прежде **409
+  `candidate_not_verified`** (в теле `overridable: true|false`, `verification_problems`). С флагом, но с
+  проблемами формата/длительности (`format`, `too_short`, `too_long`) — **409 `candidate_not_overridable`**: такой
+  файл портит клон, его не закрепляют. `override` не boolean — 400. У прошедшего кандидата флаг ничего не меняет.
+- Метаданные кандидата: `verification_override: true`, `verification_override_at`, `verification_override_problems`
+  (что именно не прошло); `verification` кандидата остаётся `failed`.
+- Референс в файле героя: `verification: passed` (порт допускает для designed только `passed | failed`, а `failed`
+  непригоден для синтеза) + **`verification_override: true`** — «проверка не пройдена, человек принял голос».
+  Поле знает `@animastor/vbook-runtime` **0.8.1** (порт, валидатор, схема `animastor.character/1`); backend
+  передаёт его порту всегда, 0.8.0 (сейчас в lock backend) его молча отбрасывает — в файле героя оно появится после
+  публикации 0.8.1 и обновления lock (ветка `feat/vbook-runtime-081-verification-override`). До этого признак —
+  в метаданных кандидата и в `GET …/voice/candidates` (`reference_verification_override`).
+- Ответ пина — `verification_override: true|false`; лог `[VOICE-REF] … VERIFICATION OVERRIDE (person)`.
+- UI (оба фронта): у непрошедшего кандидата — «Распознано: …» с подсветкой расхождений (`transcript_diff`),
+  «расхождение N % при пороге M %», кнопка «Использовать всё равно» (только при `overridable: true`) →
+  подтверждение → пин с `override: true`. Закреплённый так референс помечен «подтверждён вручную»
+  (`05-frontend/HERO_CARD.md` §6).
+
+### 5.5 Пересчёт по новой политике (без синтеза)
+
+Готовый designed-кандидат с `comparison_policy_version` меньше текущей сверяется заново из сохранённых `ref_text`
+и `asr_transcript` — при чтении списка (`GET …/voice/candidates`) и перед закреплением. Переписываются
+`transcript_*`, `comparison_policy_version`, `verification`, `verification_problems` (прочие проблемы — `format`,
+`too_short`, `too_long`, `no_transcript` — сохраняются); добавляются `rechecked_from_policy_version`, `rechecked_at`.
+Пишется один раз; GPU и Whisper не нужны. Так кандидаты 05.12 (`cmxad53h68818c01`, `cmxad53h70c08a02`) станут
+`passed` при первом открытии карточки после выкатки backend.
 
 ## 6. Озвучка
 
@@ -266,6 +331,8 @@ JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `
   транскрипт, «Выбрать и закрепить», «Загрузить свой файл» (с правкой ref_text), «Открепить», «Удалить»;
   опрос раз в 5 с, пока есть кандидаты в работе. Генератор показывает 409 `voice_reference_required`.
 - **Android**: редактирует `timbre`/`manner`; блок референсов — **GAP** (`ANDROID_WEB_PARITY.md`).
+- **Карточка героя (оба фронта, 2026-12-05)**: «Сделать референсом» (было «Закрепить»), подсказка в блоке без
+  референса, распознанный текст с подсветкой и «Использовать всё равно» (§5.4) — `05-frontend/HERO_CARD.md` §6.
 - Полная «карточка героя» — отдельная задача.
 
 ## 10. Модели и установка (`audio/qwen-tts`, ревизия 2026.12.05-r1)
@@ -295,3 +362,5 @@ JSON (UTF-8, в `LIST/INFO/ICMT` после `data`): `schema`, `node_version`, `
 - Нет копии 48 кГц; нет кэша референсов на воркере.
 - Нет аудио на legacy-оркестрации.
 - Нет автоматического создания кандидатов (только явная команда).
+- Нет смены модели Whisper без замера (small остаётся, §5.2); нет переписывания `ref_text` designed-кандидата
+  распознанным текстом — клон получает фразу-шаблон.

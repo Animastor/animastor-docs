@@ -1347,6 +1347,24 @@ Tests: `tests/installer-0216-doctor-self-update.test.js` (H1–H7: hub versions,
 decision, verified download, adoption + recorded sha256 + manifest comparison,
 offline/failed, `cmdInstall`/`cmdBoot` wiring, no-loop opt-out).
 
+**Installer 0.2.17 (hotfix).** 0.2.16 failed every `doctor` and `boot` with
+`fatal: nodeBin is not defined` (05.12, node V100): `preflightSelfUpdateFromHub`
+passed an undeclared `nodeBin`. Since 0.2.17:
+
+7. **The check is advisory.** ANY error inside the hub self-update, an exception
+   included, is turned into status `failed` + a warning (`hub self-update
+   failed: … — continuing with the local installer …`); `doctor` continues and
+   `boot` detaches the local `doctor --yes` with exit 0. The self-update can
+   never stop a node from starting its worker.
+8. **One node binary per run.** `nodeBin` is a parameter of
+   `preflightSelfUpdateFromHub` (default `process.execPath`); `doctor` passes the
+   binary its tools preflight uses (`pickNodeBinary`), `boot` its `execPath`.
+9. **Tested through the real function.** `cmdDoctor` and `cmdBoot` run the real
+   `preflightSelfUpdateFromHub` → `hubSelfUpdate` against a fake hub (current /
+   updated / offline / throwing) — `tests/installer-0217-nodebin.test.js` (N1–N4).
+   The 0.2.16 wiring tests checked the source text only; that is why the
+   ReferenceError reached a node.
+
 ### Hub Artifact Serving (`gpu-hub/gpu-hub.js`)
 
 | Endpoint | Purpose | Auth |

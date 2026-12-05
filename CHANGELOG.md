@@ -6,6 +6,23 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-05
 
+### Установщик 0.2.17 — hotfix: `doctor` и `boot` падали «fatal: nodeBin is not defined» (ветка `fix/installer-0217-nodebin`)
+
+- **Причина:** нода V100, установщик 0.2.16 — curl-установка прошла, затем `animastor doctor` →
+  `fatal: nodeBin is not defined`. `preflightSelfUpdateFromHub` передавал в `hubSelfUpdate` необъявленный
+  `nodeBin` (ReferenceError) — на КАЖДОМ `doctor` и `boot`; `boot` стоит в стартовом скрипте ноды, после
+  рестарта воркер бы не поднялся. Тесты 0.2.16 проверяли подключение по тексту исходника, настоящий
+  preflight из `cmdDoctor`/`cmdBoot` не вызывался.
+- **Исправлено:** `nodeBin` — параметр `preflightSelfUpdateFromHub` (по умолчанию `process.execPath`);
+  `doctor` передаёт тот же node, что и остальному прогону (`pickNodeBinary`), `boot` — свой `execPath`.
+- **Самообновление не роняет прогон:** любая ошибка внутри него, включая исключения, — статус `failed` и
+  предупреждение (`hub self-update failed: … — continuing with the local installer …`); `doctor`
+  продолжает локальной версией, `boot` отцепляет локальный `doctor --yes` и выходит с 0.
+- Нормативно — `04-planning/INSTALLER_ARCHITECTURE.md` §7.14 (п. 7–9). Тесты:
+  `packages/animastor-installer/tests/installer-0217-nodebin.test.js` (N1–N4: `cmdDoctor`/`cmdBoot`
+  через настоящий preflight с фейковым хабом — current / updated / offline / исключение).
+- Отчёт: `reports/2026-12-05/installer-0.2.17-hotfix-nodebin.md`.
+
 ### Установщик 0.2.16 — `doctor` и `boot` обновляют установщик с хаба (ветка `fix/installer-0216-doctor-self-update`)
 
 - **Причина:** после выкатки хаба v0.4.4 (установщик 0.2.15, бандл 3.0.1) `animastor doctor --yes

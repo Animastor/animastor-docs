@@ -4,6 +4,19 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-06
+
+### Автореференс голоса — проект ADR (Proposed, ветка `docs/auto-voice-reference-adr`)
+
+- **Новый документ** `architecture/AUTO_VOICE_REFERENCE.md` (статус Proposed, не нормативный): вместо 409
+  `voice_reference_required` команда аудио сама создаёт референс голоса без референса (задача `voice_reference`
+  `mode:auto` внутри нажатой команды, I1 цел), сцены этого голоса ждут его закрепления (`gen_command_waits`, ядро
+  2.1.0), выбор — серия до 2 кандидатов по вердикту ядра voice-ref-verdict; пометка `origin: auto` в
+  `voice.reference` (vbook-runtime 0.9.0); устаревшие после замены сцены считаются на чтении (I2 цел).
+  Этап 1 — диктор, этап 2 — главные герои, массовка — позже. Открытые вопросы владельцу — §10 (В1–В10).
+- Нормативные `VOICE_REFERENCES.md`, `ORCHESTRATION_V2.md`, `HERO_CARD.md`, `ANDROID_WEB_PARITY.md` **не менялись**:
+  правятся при принятии ADR. Отчёт: `reports/2026-12-06/auto-voice-reference-recon.md`.
+
 ## 2026-12-05
 
 ### Плеер: сцена без готового аудио играет заглушку (ветки `fix/player-placeholder-fallback`)

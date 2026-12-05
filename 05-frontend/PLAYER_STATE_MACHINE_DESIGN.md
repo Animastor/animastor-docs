@@ -107,3 +107,48 @@ Do not add new independent flags. Any new behavior is expressed via:
   `pendingRevealGen` + generations (guard against stale players), `videoSurfaceAlive` /
   `videoEnded` / `sceneTransitionPending` / `nextChainReady` (surface/chain).
   Further consolidation — when a real state consumer appears.
+
+## Сцена без готового аудио (2026-12-05)
+
+> Решение владельца 05.12 (факт: книга `ba_1796217350210`, web, «Error: Scene ch-476d0704:sc-c52e7399:
+> Audio not ready for …» после озвученной главы). Отчёт: `reports/2026-12-05/player-placeholder-fallback.md`.
+> Код: web `@animastor/web-player` 0.1.1 (`sceneFallback.ts`, `playbackStore.ts`), Android 0.3.11 (24)
+> (`PlayerSceneFallback.kt`, `PlaybackViewModel.kt`, `PlayFragment.kt`), backend
+> `image/iu-workflow.getSceneDuration` (приоритет 5).
+
+**Правило.** Аудио сцены не готово — не ошибка. Не готово = `GET /scene/…/status` → `audio_ready:false`
+(генерация в очереди / идёт, упала, нет файла — с `37fd376` `GET /book` не создаёт заглушки) или
+загрузка `…/audio` не удалась. Такая сцена играется **как заглушка**:
+
+- звук — тишина (аудиоплеер не создаётся; `handleSilentChunk`, таймер);
+- юниты раскадровки идут по очереди, каждый — свои `duration_ms` из `GET …/storyboard` (тот же таймлайн,
+  что у субтитров). Без аудио и заглушки backend считает длительность сцены по тексту
+  (`estimateDurationFromSceneText` → `estimateSpeechDurationSec`, 0.3 с/слово, минимум 2 с) и делит её
+  по `text_proportion` — та же оценка, что у длины mp3-заглушки;
+- субтитры — по слою «Субтитры», как обычно; картинка — готовая или плейсхолдер «нет изображения»;
+  видео сцены в этом режиме не играется (как у любой беззвучной сцены);
+- после последнего юнита — следующая сцена, без остановки. Play/Pause ставит такую сцену на паузу
+  (не перезапускает её).
+
+Backend-заглушка (mp3-тишина, `audio_ready:true`) по-прежнему играется как обычное аудио.
+
+**Готовое аудио подхватывается при следующем заходе в сцену.** Для заглушки ничего не кэшируется
+(ни аудио в Cache API / дисковом кэше, ни сцена: запись предзагрузки снимается при воспроизведении), поэтому
+следующий вход в сцену заново спрашивает `…/status`.
+
+**Ошибка — только когда играть нечего:** нет аудио и нет ни одного юнита с текстом или готовой
+картинкой. Тогда `errorMessage` = `Scene <ch:sc>: nothing to play (no audio and no text) — skipping`
+на 2 с (`NOTHING_TO_PLAY_SKIP_MS`; на паузе ждёт), затем следующая сцена; новая сцена сбрасывает сообщение.
+Сбой самого запроса статуса (сеть) остаётся ошибкой загрузки сцены после 3 попыток (`retryWithBackoff`) —
+плеер останавливается, чтобы не пролистать книгу без сети.
+
+| Режим (`resolveScenePlayback`) | Условие | Поведение |
+|---|---|---|
+| `AUDIO` | аудио скачано (байт > 0) | `handleChunk` — как раньше |
+| `PLACEHOLDER` | аудио нет, есть юнит с текстом или готовой картинкой | `handleSilentChunk` — тишина, юниты по `duration_ms` |
+| `NOTHING` | аудио нет, юнитов с текстом/картинкой нет | сообщение 2 с → следующая сцена |
+
+Попутно исправлено (web): тихий цикл юнитов не планировал следующий юнит и останавливался на втором;
+оба фронта: тихий цикл без картинок не «опрашивает раз в 5 с» бесконечно, а идёт по длительностям.
+Тесты: web `test/playbackPlaceholderFallback.test.ts`, Android `PlayerSceneFallbackTest.kt` (те же
+фикстуры), backend `tests/scene-duration-text-estimate.test.js`.

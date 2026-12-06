@@ -38,8 +38,8 @@ All notable changes to Animastor are documented here.
   больше не может завершиться без них, если задачу приняли / провалили до присоединения. Advisory-блокировка голоса
   (порядок «голос → команды → задача»), перечитывание статуса после неё и переход `voice` для этой команды на месте;
   страховка `skipped_voice_wait_lost` в `finishCommands` (порт `scopeScenes`). `@animastor/orchestration` 2.1.1 —
-  не опубликован, backend до публикации берёт `file:`. Тесты гонки (ядро и backend на настоящем хосте); полный
-  прогон — 3351 passing, 0 failing, пакеты 10/10.
+  опубликован (06.12), backend — `^2.1.1` из реестра, lock без `file:`. Тесты гонки (ядро и backend на настоящем
+  хосте); полный прогон — 3351 passing, 0 failing, пакеты 10/10.
 - **Тесты:** `./scripts/test-backend.sh --install-packages` — backend 3348 passing / 0 failing / 29 pending, пакеты
   (в т.ч. orchestration 103, vbook-runtime 732) — 0 failing; web vitest 521/0, tsc OK; Android `testDebugUnitTest` 414/0.
 
@@ -62,7 +62,8 @@ All notable changes to Animastor are documented here.
 - **Фронты (паритет):** `review` — «Сделать референсом» и жёлтая «Проверьте: <причины>»; `retry_needed` по
   началу/хвосту — секунды, без «Использовать всё равно» (`05-frontend/HERO_CARD.md` §6,
   `architecture/ANDROID_WEB_PARITY.md` 2026-12-06). Android 0.3.12 (25).
-- Не выкачено (npm publish, выкатка, прод-данные — вне задачи). Отчёт: `reports/2026-12-06/voice-ref-verdict-tail.md`.
+- **Выпуск (06.12):** выкачено — web `ff16de3`, Android 0.3.12 (25), docs `2f1eed1`, backend `deploy-2f32d2f`
+  (approve `448a7dd`, merge `963b606`), миграций нет. Отчёт: `reports/2026-12-06/release-voice-ref-verdict.md`.
 
 ## 2026-12-05
 

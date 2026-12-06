@@ -34,6 +34,12 @@ All notable changes to Animastor are documented here.
 - **Нормативно:** `architecture/AUTO_VOICE_REFERENCE.md` §0, `architecture/VOICE_REFERENCES.md` §6.2,
   `architecture/ORCHESTRATION_V2.md` (дополнение 2026-12-06), `05-frontend/HERO_CARD.md` §2, §6,
   `architecture/ANDROID_WEB_PARITY.md` («Решения»).
+- **2.1.1 — гонка присоединения закрыта** (backend `5481565`): команда, планировавшая сцены по живой auto-задаче,
+  больше не может завершиться без них, если задачу приняли / провалили до присоединения. Advisory-блокировка голоса
+  (порядок «голос → команды → задача»), перечитывание статуса после неё и переход `voice` для этой команды на месте;
+  страховка `skipped_voice_wait_lost` в `finishCommands` (порт `scopeScenes`). `@animastor/orchestration` 2.1.1 —
+  не опубликован, backend до публикации берёт `file:`. Тесты гонки (ядро и backend на настоящем хосте); полный
+  прогон — 3351 passing, 0 failing, пакеты 10/10.
 - **Тесты:** `./scripts/test-backend.sh --install-packages` — backend 3348 passing / 0 failing / 29 pending, пакеты
   (в т.ч. orchestration 103, vbook-runtime 732) — 0 failing; web vitest 521/0, tsc OK; Android `testDebugUnitTest` 414/0.
 

@@ -54,6 +54,8 @@
 
 ### Глава по `chapter_index` (`@animastor/vbook-runtime` 0.6.0)
 
+> В v5 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §4.2 (`segment_index` вместо `chapter_index`, сцены `chapter_intro` нет, обложка — страница, а не глава, поэтому исключение «кроме обложки» уходит).
+
 - `createOrAppendScenes` (`createFromAnalysis` / `appendToBook`) ищет существующую главу
   по `chapter_index` **и для первого окна**; найденная глава переиспользуется
   (тот же `chapter_id`).

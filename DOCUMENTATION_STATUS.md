@@ -388,6 +388,8 @@ Five documents describe the overall system. They have different scopes and level
 | `architecture-map.md` | **Current** | As-is system map (Reconnaissance #1) |
 | `decisions.md` | **Current** | Architectural decisions D1–D14 confirmed by code |
 | `PHASE_2..7_*.md` contract/guard descriptions | **Current** | Boundary contracts (VBook, LAC/Worker/Hub, Provider Gateway, Book Model, Player/Editor) |
+| **`VBOOK_FORMAT_V5.md`** | **Current** (ADR, 2026-12-06) | ✅ VBook v5 — страницы (обложка, титулы глав и частей), настоящие главы и сцены, номер главы из книги; шаги 0–7. Предыдущий формат — `VBOOK_FORMAT_V4.md` |
+| `VBOOK_FORMAT_V4.md` | **Current** | VBook v4 — «файл на героя» (ADR) |
 | **`ANDROID_WEB_PARITY.md`** | **Current** | ✅ **Canonical Android ↔ Web parity** (2026-10-29) — the only parity document; repo copies link here |
 | `roadmap.md` | Historical | Pre-Phase-1 directions (superseded by the Final Review roadmap) |
 | Other files in `docs/architecture/` | Historical/Supporting | Point-in-time audits, deployment and phase-specific notes |

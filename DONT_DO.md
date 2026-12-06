@@ -91,6 +91,8 @@ registry without publishing a new version and updating `backend/package.json` / 
   опубликуйте и обновите lock» when `node_modules/<name>/src` ≠ `packages/<dir>/src`.
 
 ### 13. Running a book window outside the bootstrap lock
+> In v5 `chapter_index` is replaced by `segment_index` and there is no cover chapter — see `architecture/VBOOK_FORMAT_V5.md` §4.2. The lock rule itself stays.
+
 **Forbidden:** Calling `lazyBook.createFromAnalysis` / `appendToBook` (or the agent `bootstrapWithAgent` /
 `bootstrapNextWindow`) for a book without holding its bootstrap lock (`backend/src/services/bootstrap-lock.js`,
 `animastor:bootstrap-lock:<bookId>`), or deleting a book's chapter / hero files from a run that does not hold it.

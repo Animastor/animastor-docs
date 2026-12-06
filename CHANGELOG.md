@@ -6,16 +6,57 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-06
 
-### Автореференс голоса — проект ADR (Proposed, ветка `docs/auto-voice-reference-adr`)
+### Автореференс голоса, этап 1: диктор и герои (ADR `AUTO_VOICE_REFERENCE.md` → **Accepted**, ветки `feat/auto-voice-reference`)
 
-- **Новый документ** `architecture/AUTO_VOICE_REFERENCE.md` (статус Proposed, не нормативный): вместо 409
-  `voice_reference_required` команда аудио сама создаёт референс голоса без референса (задача `voice_reference`
-  `mode:auto` внутри нажатой команды, I1 цел), сцены этого голоса ждут его закрепления (`gen_command_waits`, ядро
-  2.1.0), выбор — серия до 2 кандидатов по вердикту ядра voice-ref-verdict; пометка `origin: auto` в
-  `voice.reference` (vbook-runtime 0.9.0); устаревшие после замены сцены считаются на чтении (I2 цел).
-  Этап 1 — диктор, этап 2 — главные герои, массовка — позже. Открытые вопросы владельцу — §10 (В1–В10).
-- Нормативные `VOICE_REFERENCES.md`, `ORCHESTRATION_V2.md`, `HERO_CARD.md`, `ANDROID_WEB_PARITY.md` **не менялись**:
-  правятся при принятии ADR. Отчёт: `reports/2026-12-06/auto-voice-reference-recon.md`.
+- **Решения владельца 06.12 (§10 ADR):** нажатая генерация аудио сама создаёт недостающие референсы — сначала голоса,
+  потом нажатое задание. Этап 1 — **диктор и герои** с записью `voice` (В3 изменён); 409 `voice_reference_required`
+  за отсутствующий референс убран; эпизодические — голосом диктора; массовка — не здесь. Серия — до 2 кандидатов
+  последовательно (В4), проверка только `candidateVerdict` (policy 3), выбор — `verdictIsBetter`; нет `approved` —
+  закрепляется лучший `review` с бейджем «прослушайте» (В5). Серия исчерпана → сцены голоса пропускаются
+  (`skipped_voice_auto_failed`, В2). ≤ 2 серии в сутки на голос → 409 `auto_exhausted` до ручного действия (В8).
+  Правка тембра → автореференс устарел → пересоздаётся следующей командой аудио, ручной не трогается (В1). Сломанный
+  закреплённый → 409 `voice_reference_required` + «Создать заново» (В6). «Стоп» — референс остаётся (В7).
+  «Перегенерировать N сцен» — аудио, плюс видео, если было готово (В9). Точка автоголоса в сетке героев (В10).
+- **Проще проекта ADR (§0.2):** без миграции и без таблицы `gen_command_waits` — ожидание держит сама auto-задача,
+  привязанная к команде; сцены голоса планирует новый переход ядра `voice` после приёма или окончательного провала
+  auto-задачи. Дедуп — присоединение к живой auto-задаче (`waits` → `linkSceneLive`), повтор принятого кандидата
+  невозможен. Серия считается по `gen_jobs` (хэш описания VoiceDesign, сброс — `voices/<id>/auto-reset.json`).
+  Устаревшее аудио — на чтении (`GET …/voice/affected`), ничего не пишется.
+- **Версии:** `@animastor/orchestration` 2.1.0, `@animastor/vbook-runtime` 0.9.0 (`voice.reference.origin`,
+  `voice.reference.verdict`; схема `animastor.character/1` синхронно) — **не опубликованы**, backend до публикации
+  берёт их `file:../packages/…`. API: `voices_preparing` в прогрессе команды; `reference_origin`,
+  `reference_verdict`, `reference_broken`, `origin`/`auto` кандидата в `GET …/voice/candidates`;
+  `POST …/voice/auto-reset`; `GET …/voice/affected`.
+- **Фронты (паритет):** «Готовим голоса: диктор, Иван…» и пропуски сцен по голосу в панели; свои тексты 409
+  (`voice_reference_required`, `auto_exhausted`) — исправлены английский тост Android и web-ссылка на несуществующую
+  вкладку «Голоса»; карточка — «создан автоматически» + «Заменить», «прослушайте», «Создать заново»,
+  «Перегенерировать N сцен»; точка в сетке. Web `b430a9c`, Android `2355443` (0.3.13 (26)); backend `fbc0336`.
+- **Нормативно:** `architecture/AUTO_VOICE_REFERENCE.md` §0, `architecture/VOICE_REFERENCES.md` §6.2,
+  `architecture/ORCHESTRATION_V2.md` (дополнение 2026-12-06), `05-frontend/HERO_CARD.md` §2, §6,
+  `architecture/ANDROID_WEB_PARITY.md` («Решения»).
+- **Тесты:** `./scripts/test-backend.sh --install-packages` — backend 3348 passing / 0 failing / 29 pending, пакеты
+  (в т.ч. orchestration 103, vbook-runtime 732) — 0 failing; web vitest 521/0, tsc OK; Android `testDebugUnitTest` 414/0.
+
+### Референсы голоса: вердикт approved / review / retry_needed, проверка начала и хвоста (policy 3, ветки `feat/voice-ref-verdict-tail`)
+
+- **Решение владельца 05.12:** итог проверки кандидата — трёхуровневый, по образцу LocalText2Voice (MIT:
+  `transcript_similarity.py`, `audio_tail_review.py`; перенесена идея, код свой). Метрика остаётся CER после
+  нормализации (policy 2); взвешенный WER не берём — для русского он вдвойне штрафует слитно/раздельно.
+- **Backend:** `candidateVerdict(input, policy)` — одно ядро без привязки к источнику кандидата (приём, пересчёт,
+  автореференс): CER ≤ 0.05 `approved`, ≤ 0.08 `review`, выше `transcript_mismatch`; звук до первого и после
+  последнего слова фразы по word-timestamps ноды (запас 0.4 с; превышение > 0.5 с — `review`, > 1.0 с —
+  `head_excess` / `tail_excess`, без override); `format` / `too_short` / `too_long` → `retry_needed`. Пороги —
+  параметры, пишутся в метаданные. `review` = `verification: passed`. `comparison_policy_version` 3, пересчёт
+  сохранённых кандидатов без синтеза (2 → 3). API: `verdict`, `verdict_warnings`, `head_check`, `tail_check`,
+  `transcript_cer_review_max`. Порог 0.08 — по чувствительности на всех шаблонных фразах; три реальных кандидата
+  диктора книги `ba_1796217350210` — `approved`. Нормативно — `architecture/VOICE_REFERENCES.md` §5.6 (и §2 п. 7,
+  §5.2, §5.4, §5.5, §11).
+- **Нода voice-ref:** не менялась — `words [{w, start, end, p}]` уже сохраняются в метаданных кандидата (1.1.0);
+  установщик и манифест не менялись.
+- **Фронты (паритет):** `review` — «Сделать референсом» и жёлтая «Проверьте: <причины>»; `retry_needed` по
+  началу/хвосту — секунды, без «Использовать всё равно» (`05-frontend/HERO_CARD.md` §6,
+  `architecture/ANDROID_WEB_PARITY.md` 2026-12-06). Android 0.3.12 (25).
+- Не выкачено (npm publish, выкатка, прод-данные — вне задачи). Отчёт: `reports/2026-12-06/voice-ref-verdict-tail.md`.
 
 ## 2026-12-05
 

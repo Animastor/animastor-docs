@@ -23,8 +23,8 @@ All notable changes to Animastor are documented here.
   невозможен. Серия считается по `gen_jobs` (хэш описания VoiceDesign, сброс — `voices/<id>/auto-reset.json`).
   Устаревшее аудио — на чтении (`GET …/voice/affected`), ничего не пишется.
 - **Версии:** `@animastor/orchestration` 2.1.0, `@animastor/vbook-runtime` 0.9.0 (`voice.reference.origin`,
-  `voice.reference.verdict`; схема `animastor.character/1` синхронно) — **не опубликованы**, backend до публикации
-  берёт их `file:../packages/…`. API: `voices_preparing` в прогрессе команды; `reference_origin`,
+  `voice.reference.verdict`; схема `animastor.character/1` синхронно) — опубликованы в npm (06.12), backend — `^2.1.0` /
+  `^0.9.0` из реестра (backend `b06474c`). API: `voices_preparing` в прогрессе команды; `reference_origin`,
   `reference_verdict`, `reference_broken`, `origin`/`auto` кандидата в `GET …/voice/candidates`;
   `POST …/voice/auto-reset`; `GET …/voice/affected`.
 - **Фронты (паритет):** «Готовим голоса: диктор, Иван…» и пропуски сцен по голосу в панели; свои тексты 409

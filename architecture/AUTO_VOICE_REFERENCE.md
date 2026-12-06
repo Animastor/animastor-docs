@@ -69,9 +69,8 @@
 ### 0.3 Версии
 
 `@animastor/orchestration` **2.1.0** (без миграции), `@animastor/vbook-runtime` **0.9.0** (`voice.reference.origin`,
-`voice.reference.verdict`; схема `animastor.character/1` синхронно), backend, web, Android. Пакеты не
-опубликованы: до публикации backend берёт их `file:../packages/…`; перед релизом — publish, затем `^2.1.0` /
-`^0.9.0` в lock.
+`voice.reference.verdict`; схема `animastor.character/1` синхронно), backend, web, Android. Пакеты опубликованы
+в npm 06.12; backend берёт `^2.1.0` / `^0.9.0` из реестра.
 
 ---
 

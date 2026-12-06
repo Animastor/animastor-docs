@@ -44,6 +44,10 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 - Характеристики: внешность — 3 ромба (заполнены `appearance`, `clothes`, `video_tokens`); голос — 2 ромба
   (`timbre`, `manner`) и точка состояния референса (зелёная — закреплён, жёлтая — не закреплён, красная — файл не
   найден или изменён, серая — нет); «привычки N/M» — включённых правил из всех. Блока нет — нет и его значка.
+- **Автореференс** (2026-12-06, `AUTO_VOICE_REFERENCE.md` §0, В10): у плитки героя, чей референс создан
+  автоматически (`voice.reference.origin: "auto"`), — точка-индикатор (web — в углу плитки, Android — «●» под
+  строкой характеристик): жёлтая при `voice.reference.verdict: "review"` («прослушайте»), цвета акцента при `approved`. Подсказка (title) — «Голос создан
+  автоматически» / «… — прослушайте».
 - Порядок: диктор, затем порядок сервера (`structure.characters_order`).
 - Последняя плитка — «Добавить героя». Битые файлы героев — красные плитки перед ней (§7).
 
@@ -197,13 +201,15 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 
 | Маршрут | Назначение |
 |---|---|
-| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, asr_transcript, transcript_cer, transcript_cer_max, comparison_policy_version, transcript_diff, overridable, verification_override, verdict, verdict_warnings, transcript_cer_review_max, head_check, tail_check, error?, error_class?, retry?}], pending, reference_status, reference_outdated, reference_verification_override, design_description, phrase, duration_bounds_sec}`; `transcript_diff` — `[{op: equal\|insert\|delete, text}]` или `null` (не designed / не готов); `overridable` — сервер примет `override: true` (2026-12-05, `VOICE_REFERENCES.md` §5.2, §5.4); `verdict` — `approved` / `review` / `retry_needed` или `null` (загруженный образец, старые данные), `verdict_warnings` — причины `review`, `head_check` / `tail_check` — `{status, raw_sec, excess_sec, extra_words}` или `null` (2026-12-06, §5.6); `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
+| `GET /voice/candidates` | `{candidates: [{name, candidate_id, status, source, file, sha256, ref_text, ref_text_source, model, seed, verification, verification_problems, duration_ms, pinned, asr_transcript, transcript_cer, transcript_cer_max, comparison_policy_version, transcript_diff, overridable, verification_override, verdict, verdict_warnings, transcript_cer_review_max, head_check, tail_check, error?, error_class?, retry?}], pending, reference_status, reference_outdated, reference_verification_override, reference_origin, reference_verdict, reference_broken, design_description, phrase, duration_bounds_sec}`; у кандидата также `origin` (`auto` / `null`) и `auto {series, n}` (2026-12-06, `AUTO_VOICE_REFERENCE.md`); `transcript_diff` — `[{op: equal\|insert\|delete, text}]` или `null` (не designed / не готов); `overridable` — сервер примет `override: true` (2026-12-05, `VOICE_REFERENCES.md` §5.2, §5.4); `verdict` — `approved` / `review` / `retry_needed` или `null` (загруженный образец, старые данные), `verdict_warnings` — причины `review`, `head_check` / `tail_check` — `{status, raw_sec, excess_sec, extra_words}` или `null` (2026-12-06, §5.6); `status` — `pending` / `ready` / `failed`; у `failed` — `error`, `error_class`; у `pending` после неудачной попытки — `retry {attempt, max_attempts, error_class, error, not_before}` (2026-12-05, `VOICE_REFERENCES.md` §4.1; фронты `retry` пока не показывают) |
 | `POST /voice/candidates/design` | `{count, client_action}` — команда генерации; без `client_action.action_id` — 400 `no_user_action` |
 | `POST /voice/candidates/upload` | multipart: `file`, `ref_text`, **`client_action`** (JSON-строка того же вида) — тоже команда (транскрипция на GPU); до 20 МБ (413) |
 | `DELETE /voice/candidates/:name` | удалить кандидата (закреплённый — 409 `candidate_locked`) |
 | `POST /voice/reference` | `{name, locked: true}` — закрепить кандидата; `ref_text` — необязательная правка текста загруженного образца; `override: true` — «Использовать всё равно» для кандидата, не прошедшего только сверку текста (без флага — 409 `candidate_not_verified` с `overridable`; формат/длительность — 409 `candidate_not_overridable`); в ответе `verification_override` |
 | `DELETE /voice/reference` | открепить (файл остаётся) |
 | `GET /voice/file/:name` | аудио для плеера (`audio/wav`) |
+| `POST /voice/auto-reset` | «Создать заново» (2026-12-06): `{saved, unpinned, reset_at}` |
+| `GET /voice/affected` | `{count, scenes:[{chapter_id, scene_id, video_ready}], layers}` — сцены голоса, озвученные не текущим референсом (2026-12-06) |
 | `GET /looks/:lookId/image` | референс-картинка облика — **шаг 7**, сейчас 404 |
 | `POST /image-refs` · `PATCH /image-refs/:index` · `DELETE /image-refs/:index` · `GET /image-refs/:index/file` | референс-картинки — **шаг 7**, сейчас 404 |
 
@@ -212,6 +218,22 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 «Тембра»); карточке стоит показать это в заголовке блока («тембр изменён после создания референса») — ничего не
 перегенерируется само. Бывает только у `source: designed` (решение владельца 18.11, ADR §13 В21): загруженная запись
 не из тембра, у неё всегда `false`.
+
+**Автореференс** (2026-12-06, [`AUTO_VOICE_REFERENCE.md`](../architecture/AUTO_VOICE_REFERENCE.md) §0):
+
+- `reference_origin: "auto"` — в заголовке бейдж «создан автоматически» и кнопка **«Заменить»** (= «Открепить»;
+  дальше — обычные «Создать кандидатов» / «Загрузить свой»). Кандидаты с `origin: "auto"` — с пометкой
+  «авто · серия S, кандидат N» (`auto {series, n}`).
+- `reference_verdict: "review"` — жёлтый бейдж «прослушайте» (автоматически закреплён лучший кандидат без
+  `approved`, В5).
+- `reference_broken: true` (`file_missing`, `sha_mismatch`, …) — красная строка и **«Создать заново»** →
+  `POST /voice/auto-reset` (снимает сломанный референс, обнуляет счёт серий) → «Голос будет создан при следующей
+  генерации аудио». Без референса та же кнопка (ссылкой) сбрасывает счёт автоматических попыток — путь после
+  ошибки генерации `auto_exhausted` (карточка не знает о той ошибке, поэтому кнопка видна всегда без референса).
+- **«Перегенерировать N сцен»** — при закреплённом референсе карточка читает `GET /voice/affected`; при
+  `count > 0` — строка «N сцен озвучены прежним голосом» и кнопка → `POST /book/:id/generate {scope:{level:
+  "scenes", scene_ids}, layers, mode: "missing", client_action_id}` (`layers` из ответа: `audio` или
+  `audio`+`video`, В9).
 
 С закреплённым референсом команды «Создать кандидатов» и «Загрузить свой» не показываются (backend отвечает 409
 `reference_locked`) — сначала «Открепить». Ответы списка 409 `book_without_build` / `book_not_v2` и 503

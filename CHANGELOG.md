@@ -6,6 +6,43 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-06
 
+### Автореференс голоса, этап 1: диктор и герои (ADR `AUTO_VOICE_REFERENCE.md` → **Accepted**, ветки `feat/auto-voice-reference`)
+
+- **Решения владельца 06.12 (§10 ADR):** нажатая генерация аудио сама создаёт недостающие референсы — сначала голоса,
+  потом нажатое задание. Этап 1 — **диктор и герои** с записью `voice` (В3 изменён); 409 `voice_reference_required`
+  за отсутствующий референс убран; эпизодические — голосом диктора; массовка — не здесь. Серия — до 2 кандидатов
+  последовательно (В4), проверка только `candidateVerdict` (policy 3), выбор — `verdictIsBetter`; нет `approved` —
+  закрепляется лучший `review` с бейджем «прослушайте» (В5). Серия исчерпана → сцены голоса пропускаются
+  (`skipped_voice_auto_failed`, В2). ≤ 2 серии в сутки на голос → 409 `auto_exhausted` до ручного действия (В8).
+  Правка тембра → автореференс устарел → пересоздаётся следующей командой аудио, ручной не трогается (В1). Сломанный
+  закреплённый → 409 `voice_reference_required` + «Создать заново» (В6). «Стоп» — референс остаётся (В7).
+  «Перегенерировать N сцен» — аудио, плюс видео, если было готово (В9). Точка автоголоса в сетке героев (В10).
+- **Проще проекта ADR (§0.2):** без миграции и без таблицы `gen_command_waits` — ожидание держит сама auto-задача,
+  привязанная к команде; сцены голоса планирует новый переход ядра `voice` после приёма или окончательного провала
+  auto-задачи. Дедуп — присоединение к живой auto-задаче (`waits` → `linkSceneLive`), повтор принятого кандидата
+  невозможен. Серия считается по `gen_jobs` (хэш описания VoiceDesign, сброс — `voices/<id>/auto-reset.json`).
+  Устаревшее аудио — на чтении (`GET …/voice/affected`), ничего не пишется.
+- **Версии:** `@animastor/orchestration` 2.1.0, `@animastor/vbook-runtime` 0.9.0 (`voice.reference.origin`,
+  `voice.reference.verdict`; схема `animastor.character/1` синхронно) — опубликованы в npm (06.12), backend — `^2.1.0` /
+  `^0.9.0` из реестра (backend `b06474c`). API: `voices_preparing` в прогрессе команды; `reference_origin`,
+  `reference_verdict`, `reference_broken`, `origin`/`auto` кандидата в `GET …/voice/candidates`;
+  `POST …/voice/auto-reset`; `GET …/voice/affected`.
+- **Фронты (паритет):** «Готовим голоса: диктор, Иван…» и пропуски сцен по голосу в панели; свои тексты 409
+  (`voice_reference_required`, `auto_exhausted`) — исправлены английский тост Android и web-ссылка на несуществующую
+  вкладку «Голоса»; карточка — «создан автоматически» + «Заменить», «прослушайте», «Создать заново»,
+  «Перегенерировать N сцен»; точка в сетке. Web `b430a9c`, Android `2355443` (0.3.13 (26)); backend `fbc0336`.
+- **Нормативно:** `architecture/AUTO_VOICE_REFERENCE.md` §0, `architecture/VOICE_REFERENCES.md` §6.2,
+  `architecture/ORCHESTRATION_V2.md` (дополнение 2026-12-06), `05-frontend/HERO_CARD.md` §2, §6,
+  `architecture/ANDROID_WEB_PARITY.md` («Решения»).
+- **2.1.1 — гонка присоединения закрыта** (backend `5481565`): команда, планировавшая сцены по живой auto-задаче,
+  больше не может завершиться без них, если задачу приняли / провалили до присоединения. Advisory-блокировка голоса
+  (порядок «голос → команды → задача»), перечитывание статуса после неё и переход `voice` для этой команды на месте;
+  страховка `skipped_voice_wait_lost` в `finishCommands` (порт `scopeScenes`). `@animastor/orchestration` 2.1.1 —
+  опубликован (06.12), backend — `^2.1.1` из реестра, lock без `file:`. Тесты гонки (ядро и backend на настоящем
+  хосте); полный прогон — 3351 passing, 0 failing, пакеты 10/10.
+- **Тесты:** `./scripts/test-backend.sh --install-packages` — backend 3348 passing / 0 failing / 29 pending, пакеты
+  (в т.ч. orchestration 103, vbook-runtime 732) — 0 failing; web vitest 521/0, tsc OK; Android `testDebugUnitTest` 414/0.
+
 ### Референсы голоса: вердикт approved / review / retry_needed, проверка начала и хвоста (policy 3, ветки `feat/voice-ref-verdict-tail`)
 
 - **Решение владельца 05.12:** итог проверки кандидата — трёхуровневый, по образцу LocalText2Voice (MIT:
@@ -25,7 +62,8 @@ All notable changes to Animastor are documented here.
 - **Фронты (паритет):** `review` — «Сделать референсом» и жёлтая «Проверьте: <причины>»; `retry_needed` по
   началу/хвосту — секунды, без «Использовать всё равно» (`05-frontend/HERO_CARD.md` §6,
   `architecture/ANDROID_WEB_PARITY.md` 2026-12-06). Android 0.3.12 (25).
-- Не выкачено (npm publish, выкатка, прод-данные — вне задачи). Отчёт: `reports/2026-12-06/voice-ref-verdict-tail.md`.
+- **Выпуск (06.12):** выкачено — web `ff16de3`, Android 0.3.12 (25), docs `2f1eed1`, backend `deploy-2f32d2f`
+  (approve `448a7dd`, merge `963b606`), миграций нет. Отчёт: `reports/2026-12-06/release-voice-ref-verdict.md`.
 
 ## 2026-12-05
 

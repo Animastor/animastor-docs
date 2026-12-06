@@ -97,6 +97,8 @@ Without this, the old `MediaPlayer` would start playing immediately (`currentPla
 
 ### 3. Cover as fallback background
 
+> В v5 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §5.1 (обложка — страница: первый элемент порядка воспроизведения и фон до старта; нет обложки — шторы).
+
 After generation, `onGenerationComplete()` loads the cover via `loadCoverBitmap()` with retry:
 
 ```kotlin

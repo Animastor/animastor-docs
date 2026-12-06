@@ -6,6 +6,27 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-06
 
+### VBook v5 — ADR: страницы, настоящие главы и сцены (`architecture/VBOOK_FORMAT_V5.md`, решение принято)
+
+- **Решение владельца 06.12** (основа — разведка `reports/2026-12-06/cover-typography-recon.md`): обложка, титул главы
+  и титул части — отдельная сущность «страница» (`book.cover`, `part.title_page`, `chapter.title_page`), не глава и не
+  сцена. Главы — только настоящие разделы текста, сцены нумеруются с 1. Номер главы — как в книге (`number_text`),
+  порядок — `chapters_order`, у bootstrap — `segment_index` вместо `chapter_index`. Пролог/эпилог/служебные разделы
+  не нумеруются, `body` — без подписи и титула. Страница — статичная картинка + озвучка диктором, клип собирается
+  ffmpeg при склейке (без GPU), без озвучки держится 5 с. Порядок воспроизведения и подписи считает сервер
+  (`collectPlaybackOrder`, хелпер `labels`). Совместимости с v4 нет, книги перегенерируются. Список удаляемого — §9,
+  шаги 0–7 — §10.
+- **Пометки «в v5 заменяется»** (старый текст не переписан): `04-planning/TXT_IMPORT_STRUCTURE_V2.md` (шапка, §4, §7),
+  `architecture/ORCHESTRATION_V2.md` §9 и п. «Обложка» этапа 2, `architecture/BOOTSTRAP_IDEMPOTENCY.md` (глава по
+  `chapter_index`), `DONT_DO.md` №13, `05-frontend/PLAYER_STATE.md` §3, `frontend-backend-audit.md` F5/F7/N3,
+  шапка `architecture/VBOOK_FORMAT_V4.md`; v5 и v4 добавлены в `DOCUMENTATION_STATUS.md` §11.
+- **Шаг 1 (детектор структуры, §7) — в работе**, ветка `feat/v5-structure-detector` `animastor-backend`, в `main` не
+  влита: `@animastor/ai-analysis` 0.4.0 и `@animastor/parser` 0.1.2 (не опубликованы). Глава сразу после «Часть …»
+  больше не теряется (раньше её текст выпадал из сегментов целиком); `number_text` как в книге у глав и частей;
+  `body`/`poem` остаются `body`/`poem` в `structure.chapters` (в v4 такой текст больше не получает титул «Глава»);
+  `parts[]` — полная строка части (`name`, `header_line`), `label`, `number_text`, `title`, `start_offset`,
+  `first_segment_index`; `number` по-прежнему счётчик (v4 рисует его в титуле). Шаги 2–7 не начаты.
+
 ### Автореференс голоса, этап 1: диктор и герои (ADR `AUTO_VOICE_REFERENCE.md` → **Accepted**, ветки `feat/auto-voice-reference`)
 
 - **Решения владельца 06.12 (§10 ADR):** нажатая генерация аудио сама создаёт недостающие референсы — сначала голоса,

@@ -2,6 +2,8 @@
 
 > Status: approved for implementation. Replaces v1 "window → chapter" approach.
 
+> **v5:** the typographic scene, the cover chapter and `chapter_index` are replaced — see `../architecture/VBOOK_FORMAT_V5.md` §4 (pages), §4.2 (`segment_index`), §7 (detector: `number_text`, parts, `body` stays `body`). Text below describes v4 and is kept as is.
+
 ## 1. v1 Problem (Audit `ba_1785985491053` Findings)
 
 Current import is built inverted: windows are sliced by character count,
@@ -95,6 +97,8 @@ strong candidates (`headingLikelihood ≥ 0.55` or keyword) become
 potential chapter boundaries.
 
 ## 4. Chapter Map Format
+
+> В v5 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §4.2, §7 (`body`/`poem` не становятся `chapter`; `number_text`; позиция частей).
 
 ```js
 {
@@ -248,6 +252,8 @@ parsed deterministically via `splitTitleAuthor` (last separator
 ". "/"— " before name-pattern) — both in LLM step and fallback.
 
 ## 7. Pipeline Integration
+
+> В v5 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §3, §4: типографская сцена и обложка-глава уходят, обложка и титулы — страницы.
 
 | File | Change |
 |---|---|

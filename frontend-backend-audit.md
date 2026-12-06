@@ -78,6 +78,7 @@ playback, playing from book JSON). Checking the current code state revealed:
 |---|---|---|---|---|
 | **N1** | **`duration_ms ?: 2000L`** — client duplicates IU duration default | `PlaybackViewModel.kt:798` | Server **already** computes `duration_ms` with the same 2000 default (`generation-routes.cjs:417-421,756-760`) | Guarantee `duration_ms` in storyboard response, remove `?: 2000L`. **XS** |
 | **N2** | **Timing cascade** recalculated on client (downstream shift, clamp to audio length) | `EditFragment.kt:1144-1179` (`handleRangeChange`) | Server **already** recalculates cascade authoritatively in PUT `/timings` (`generation-routes.cjs:1004-1015`: sort by `scene_order`, cursor, min 50 ms, clamp to `sceneDurationMs`, `recalculated:true`) | F8 only half-closed: merge (`setDeep`) exists but client **duplicates** the cascade. Keep local recalculation **only as drag-preview**; after commit take `units` from server response, not from local recompute. **S** |
+| — | _v5: N3 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §5 (номер сцены 1..N и `label` с сервера, `is_special` уходит)_ | | | |
 | **N3** | **Scene index** computed by enumeration on client + hardcoded `cover`/`prologue` | `BookModels.kt:504-514` (`sceneIndex()`), `NavigateFragment.kt:188,286,308` (`isSpecial = type=="cover"||"prologue"`) | Server provides `display_number` for chapter, but **no** `display_index` for scene and **no** `is_special` flag | F5 only half-closed. Add `display_index` to scene model and `is_special` to chapter; remove `sceneIndex()` and type hardcoding. **S** |
 | **N4** | **"Book ready" detection** by string state matching | `GenerateViewModel.kt:544-548` (`state in ["BOOTSTRAPPED","ACTIVE"] && parsedChapters>0`) | Server knows the state | Provide an explicit boolean `ready`/`complete` in import status, don't match strings on client. **S** |
 | **N5** | **Stuck heuristic** auto-complete generation by timer | `MainActivity.kt:594-618,653` (`STUCK_FALLBACK_MS=30_000`, poll `active_scenes==0` → `applyGenerationResults`) | Server sends `generation_complete` SSE (F11), but client keeps 30s fallback as "insurance" | Keep fallback **only** as emergency if SSE delivery is guaranteed; log trigger frequency. Do not remove until SSE is reliable. **S** |
@@ -212,6 +213,8 @@ All of these are marked as **KEEP** in the report and not detailed further.
 
 ### F5. Chapter Numbering and Position Label Assembly (duplicated 3×) 🟠
 
+> В v5 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §5 (`is_special`/`display_*` уходят; подписи `label` и `playback_order[]` с сервера).
+
 - **Where:** `NavigateFragment.kt:185–217, 258–301`; `EditFragment.kt:237–272`;
   `AiAssistantFragment.kt:684–730` — same calculation in three places.
 - **Current:** Client computes "real chapter number," excluding `cover`/`prologue`:
@@ -247,6 +250,8 @@ All of these are marked as **KEEP** in the report and not detailed further.
 ---
 
 ### F7. Chapter Title Parsing from Intro Text (`enrichTitles`) 🟠
+
+> В v5 заменяется — см. `architecture/VBOOK_FORMAT_V5.md` §4.2, §9 (`chapter.intro` удаляется, F7 в `editor-routes.cjs` удаляется; `title` из детектора).
 
 - **Where:** `BookModels.kt:133–145` (`extractChapterTitleFromIntro`), `405–433`
   (`enrichTitles`); called across the frontend (`NavigateFragment:234`,

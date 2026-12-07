@@ -1,6 +1,6 @@
 # VBook v5 — страницы, настоящие главы и сцены (ADR)
 
-Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); шаг 3 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.2); шаг 4 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.3); 5–7 не начаты.**
+Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); шаг 3 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.2); шаг 4 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.3, доделан в 4b — §10.4); 5–7 не начаты. Контракт для фронтов — [`05-frontend/VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md).**
 Основа: разведка `reports/2026-12-06/cover-typography-recon.md` (HEAD: backend 963b606, web ff16de3, android ee45f04,
 docs 2f1eed1). Решения владельца — §1. Предыдущий формат — [`VBOOK_FORMAT_V4.md`](VBOOK_FORMAT_V4.md).
 
@@ -162,6 +162,10 @@ cover → для каждой главы по chapters_order: [part.title_page �
 - Фон до старта: картинка обложки, если она есть; иначе театральные шторы (как сейчас). Если обложки в книге нет, порядок начинается с первого титула или первой сцены, фон — шторы.
 - Страница без готовой картинки в плеере показывается шторами на свою длительность (озвучка играет).
 
+Сделано (шаг 4b): очередь плеера — `GET /api/v1/book/:bookId/playback-queue` (элемент на элемент `playback_order`;
+страница — `image` или `null`, `duration_sec` = длина аудио, иначе `hold_seconds`, иначе `PAGE_HOLD_SECONDS`;
+`background.image` — картинка обложки). Поля — в [`05-frontend/VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md) §4.
+
 ## 6. Генерация страниц
 
 ### 6.1 Хранение — вариант 1 разведки (псевдоглава)
@@ -238,9 +242,11 @@ audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:b
 ## 9. Удаляется
 
 Шаг 4 удалил: F7 и `is_special`/`display_*` в `editor-routes.cjs`, `scene_list`, `GET /book/:id/cover`,
-`cancel-worker type:'cover'`, `ai-service.refineDraft` (с `validateAnalysis`). Остаются: `GET /chunks` и `cover_iu_*`
-— вместе с переходом фронтов на `playback_order` (шаг 5, пакет `@animastor/player`); `ai/examples/**` — шаг 6
-(примеры читают `knowledge-base`, `image-utils` и `behaviour-rules`, их перевод на v5 меняет то, что видит модель).
+`cancel-worker type:'cover'`, `ai-service.refineDraft` (с `validateAnalysis`). Шаг 4b удалил `GET /chunks`
+(`cover_chunk_id`, `chunk_positions`; ни web, ни android его не читали — замена `GET /playback-queue`) и
+`cover_iu_*` в `assets-state` (android `LayerConfig.kt:92–93` — убрать в шаге 5). Путь lazy-parse удалён в шаге 2.
+Остаётся `ai/examples/**` — шаг 6 (примеры читают `knowledge-base`, `image-utils` и `behaviour-rules`, их перевод на
+v5 меняет то, что видит модель); на фронтах — по списку [`VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md) §6.
 
 `createChapterIntroScene`, `createCoverChapter`/`saveCoverChapter`, миграция `chapter_intro → chapter.intro`, `chapter.intro`, сцена `chapter_intro`, юниты `typography` в сценах и ветки для них (`create.js:766`, `pipeline-steps.js:909`, `segments.js:215`, `video_action_reconciliation.md:40`), F7 в `editor-routes.cjs`, `is_special`/`display_*`, путь lazy-parse целиком (`parse.js`, `txt-importer lazyParse*`, `parse-routes.cjs`, android `lazyParse*`), фолбэки `chapter_id ?? chapter`, `GET /chunks`, `cover_iu_*`, `GET /book/:id/cover`, `cancel-worker type:'cover'`, строки прогресса `type:'cover'` на фронтах, `chapter_intro_style`, `has_prologue`/`has_epilogue`, `ai-service.refineDraft` + `ai/examples/**`, fallback-обход глав в `sceneRefs()` на фронтах.
 
@@ -337,6 +343,24 @@ audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:b
 
 Тесты: `vbook-v5-book-view` (15), `vbook-v5-progress-labels` (3), `vbook-v5-assistant-position` (7); зафиксированные
 списки маршрутов editor — 33 (−`GET /cover`, +`PATCH /pages/:pageId`, +`POST /cover`).
+
+### 10.4 Шаг 4b — недоделанное шага 4 (ветка `feat/vbook-v5` backend, 2026-12-07)
+
+Сверка отчёта шага 4 с заданием показала пропуски (плеер, удаление обложки, пересборка титула, счётчики прогресса,
+карта детектора, проверка ассистента, контракт для фронтов, хвост шага 3). Пакеты: `@animastor/player` **0.2.0**,
+`@animastor/editor` **0.8.0**, `@animastor/vbook-runtime` **0.10.2** (не опубликованы — backend на ветке берёт их
+`file:`); assistant 0.4.0 не менялся. Отчёт — `reports/2026-12-07/v5-step4b.md`.
+
+| Где | Как сделано | Почему |
+|---|---|---|
+| Плеер | `GET /playback-queue` по `playback_order`; `GET /chunks`, `cover_chunk_id`, `cover_iu_*` удалены; `assets-state.scenes` / `.pages` | §5.1, §9 |
+| Длительность страницы | `placeholder-audio.estimateDurationFromSceneText` / `getSceneEstimatedDurationSec` и через них `getSceneDuration` для `_pages`: `hold_seconds`, иначе 5 с | §6.2 |
+| Редактор | `DELETE /cover` (файлы — `purgeScene` пары `_pages`/`page_id`, как у сцены); `POST /chapters/:id/title-page/rebuild` (код импорта `buildChapterTitlePage`; id, стиль, голос, `hold_seconds`, смещения сохраняются; `PATCH title` титул не пересобирает) | §8 |
+| Прогресс | `by_layer[layer].items = { scenes, pages }` | §5 |
+| Карта детектора | `book.json.analysis.structure_map` (`chapters`, `parts`, `segments`, `detected_at`) вместо `structure.chapters`; окна берут карту из `window_data`, иначе из книги (`readStructureMap`) | карта — кэш анализа, не главы |
+| Страница части | `source_start/end` по строке части и строке названия (`pages.headingSourceEnd`) — аудит покрытия не считает название пробелом | хвост шага 3 |
+| Ассистент | гарантия «сделано только после применения» была (тест `assistant-edit-honesty`); добавлены случаи страниц | ноябрьский баг |
+| Контракт | `05-frontend/VBOOK_V5_API.md` | эталон шага 5 |
 
 ## 11. Открыто
 

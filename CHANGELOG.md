@@ -6,6 +6,22 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-07
 
+### VBook v5, шаг 4b — плеер, обложка, титулы, контракт для фронтов (ветка `feat/vbook-v5`, не влита; `architecture/VBOOK_FORMAT_V5.md` §10.4, `05-frontend/VBOOK_V5_API.md`)
+
+- Плеер: очередь `GET /api/v1/book/:bookId/playback-queue` по порядку воспроизведения. Страница — одна картинка на
+  всю длительность со своим аудио; длительность — длина аудио, иначе `hold_seconds`, иначе 5 с; нет картинки —
+  `image: null` (шторы); фон до старта — картинка обложки. `GET /book/:id/chunks` и `cover_iu_*` удалены;
+  `assets-state` считает сцены и страницы раздельно.
+- Редактор: «Удалить обложку» (`DELETE /book/:id/cover`, файлы обложки удаляются) и «Пересобрать титул» главы
+  (`POST /book/:id/chapters/:chapterId/title-page/rebuild`); смена названия главы титул сама не меняет.
+- Прогресс: сцены и страницы считаются раздельно (`by_layer.*.items`).
+- Карта детектора хранится как кэш анализа `book.json.analysis.structure_map`, а не в `structure.chapters`.
+- Название части на отдельной строке входит в диапазон страницы части — аудит покрытия больше не считает его пробелом.
+- Контракт для web и android — `05-frontend/VBOOK_V5_API.md` (примеры ответов, ломающие изменения и замены,
+  работы шага 5 по экранам). Язык подписей — язык книги.
+- Пакеты `@animastor/player` **0.2.0**, `@animastor/editor` **0.8.0**, `@animastor/vbook-runtime` **0.10.2** —
+  публикация владельцем.
+
 ### VBook v5, шаг 4 — `GET /book`, страницы в редакторе и ассистенте, подписи прогресса (ветка `feat/vbook-v5`, не влита; `architecture/VBOOK_FORMAT_V5.md` §5, §8, §9, §10.3)
 
 - `GET /book`: `playback_order[]` (обложка → страницы части → титул главы → сцены, у каждого элемента `label`) и

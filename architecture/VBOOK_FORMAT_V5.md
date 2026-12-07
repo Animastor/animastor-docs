@@ -1,6 +1,6 @@
 # VBook v5 — страницы, настоящие главы и сцены (ADR)
 
-Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); шаг 3 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.2); 4–7 не начаты.**
+Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); шаг 3 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.2); шаг 4 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.3); 5–7 не начаты.**
 Основа: разведка `reports/2026-12-06/cover-typography-recon.md` (HEAD: backend 963b606, web ff16de3, android ee45f04,
 docs 2f1eed1). Решения владельца — §1. Предыдущий формат — [`VBOOK_FORMAT_V4.md`](VBOOK_FORMAT_V4.md).
 
@@ -149,6 +149,13 @@ cover → для каждой главы по chapters_order: [part.title_page �
 
 Фронты подписи не собирают и номера по индексу массива не подставляют. `scene_list`, `is_special`, `display_number`, `display_index` заменяются на `playback_order[]` и готовые `label`.
 
+`GET /book` (шаг 4): `playback_order[]` — элементы выше, у каждого `label`. Подпись внутри модели — поле
+**`display_label`** у глав, сцен и страниц (`book.cover`, страницы частей, `chapter.title_page`): у главы `label` —
+хранимое поле (слово из книги, «Глава»), и вычисляемая подпись его не затирает. `display_label` и `playback_order`
+не хранятся: `PUT /book` их снимает, ассистент их не пишет. Сводки импорта и окна (`chapters_summary`, `chapters[]`)
+отдают тот же набор полей главы: `chapter_id`, `title`, `segment_index`, `display_label`. Подписи в прогрессе
+генерации (`labels.chapter_label` / `scene_label`, `scenes[].label`) — из того же хелпера, на языке книги.
+
 ### 5.1 Плеер
 
 - Обложка — первый элемент порядка воспроизведения: играется, как любая страница (картинка на длительность озвучки).
@@ -220,7 +227,20 @@ cover → для каждой главы по chapters_order: [part.title_page �
 - Ассистент адресует страницы по id: `/pages/<page_id>/<поле>`; редактируемые поля — `text`, `audio.text`, `style`, `image.prompt`, `hold_seconds`. Пути сцен (`/chapters/<i>/scenes/<j>`) после удаления обложки и титулов сдвинутся — правило в промпте переписать.
 - Редактор: страница правится отдельной панелью (текст, текст для голоса, стиль, промпт). Действие «Добавить обложку» для книги без неё (§4.4). Добавление главы в редакторе пишет только `chapters_order`.
 
+Сделано в шаге 4 (backend): `PATCH /api/v1/book/:bookId/pages/:pageId` `{ fields: { text, style, image.prompt,
+audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:bookId/cover` `{ title, author? }`
+(409 `cover_exists`, если обложка есть). Правка `text` или `style` без своего промпта пересобирает `image.prompt` по
+шаблону (`pages.pagePrompt`); `audio.text` сохраняется как введён (решение 14). Инвалидация — правило §6.4 через
+`book-diff`. Ассистент: пути `/pages/<page_id>/<поле>` (поля `text`, `audio/text`, `audio/voice`, `audio` = null,
+`style`, `image/prompt`, `hold_seconds`; страница не добавляется и не удаляется патчем) — с той же пересборкой
+промпта. Правило про пути в промпте ассистента — шаг 6.
+
 ## 9. Удаляется
+
+Шаг 4 удалил: F7 и `is_special`/`display_*` в `editor-routes.cjs`, `scene_list`, `GET /book/:id/cover`,
+`cancel-worker type:'cover'`, `ai-service.refineDraft` (с `validateAnalysis`). Остаются: `GET /chunks` и `cover_iu_*`
+— вместе с переходом фронтов на `playback_order` (шаг 5, пакет `@animastor/player`); `ai/examples/**` — шаг 6
+(примеры читают `knowledge-base`, `image-utils` и `behaviour-rules`, их перевод на v5 меняет то, что видит модель).
 
 `createChapterIntroScene`, `createCoverChapter`/`saveCoverChapter`, миграция `chapter_intro → chapter.intro`, `chapter.intro`, сцена `chapter_intro`, юниты `typography` в сценах и ветки для них (`create.js:766`, `pipeline-steps.js:909`, `segments.js:215`, `video_action_reconciliation.md:40`), F7 в `editor-routes.cjs`, `is_special`/`display_*`, путь lazy-parse целиком (`parse.js`, `txt-importer lazyParse*`, `parse-routes.cjs`, android `lazyParse*`), фолбэки `chapter_id ?? chapter`, `GET /chunks`, `cover_iu_*`, `GET /book/:id/cover`, `cancel-worker type:'cover'`, строки прогресса `type:'cover'` на фронтах, `chapter_intro_style`, `has_prologue`/`has_epilogue`, `ai-service.refineDraft` + `ai/examples/**`, fallback-обход глав в `sceneRefs()` на фронтах.
 
@@ -297,6 +317,26 @@ cover → для каждой главы по chapters_order: [part.title_page �
 
 Известное: у страницы части в источнике размечена только строка `header_line`; название части на отдельной строке
 («ДОРОГА») аудит покрытия показывает пробелом. Поправить в runtime при следующей правке страниц.
+
+### 10.3 Шаг 4 — как сделано (ветка `feat/vbook-v5` backend, 2026-12-07)
+
+В `main` не вливается до общего релиза шагов 2–5. Пакеты: `@animastor/editor` **0.7.0**, `@animastor/assistant`
+**0.4.0** (не опубликованы — backend на ветке берёт их `file:`); runtime не менялся (0.10.1). Отчёт —
+`reports/2026-12-07/v5-step4.md`.
+
+| Где | Как сделано | Почему |
+|---|---|---|
+| `GET /book` | `editor/book-view.cjs`: `playback_order` (`collectPlaybackOrder`), `display_label` у глав, сцен, страниц; `PUT /book` снимает вычисляемые поля | §5 |
+| Страницы | `editor/page-routes.cjs`: `PATCH /pages/:pageId`, `POST /cover` | §4.4, §8 |
+| Глава | поле `title` (новая глава, пустая книга, `PATCH scene` — `title`, старое имя `chapter_title` принимается и пишется в `title`) | §4.2 |
+| Прогресс | `progress-adapter`: подписи из `labels` / `collectPlaybackOrder`, `scenes[].label`; скоуп-страница — глава-владелец | §5, §6.1 |
+| Ассистент | позиция в промпте по подписям v5 (в т. ч. страница); пути `/pages/<page_id>/…`; `playback_order` и `display_label` запрещены в патчах | §8 |
+| Импорт | сводки глав — набор полей `GET /book` с `display_label` | §5 |
+| Удалено | см. §9 | §9 |
+| editor | зависимость runtime `^0.10.1`, тестовые книги — v5 | одна копия runtime |
+
+Тесты: `vbook-v5-book-view` (15), `vbook-v5-progress-labels` (3), `vbook-v5-assistant-position` (7); зафиксированные
+списки маршрутов editor — 33 (−`GET /cover`, +`PATCH /pages/:pageId`, +`POST /cover`).
 
 ## 11. Открыто
 

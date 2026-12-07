@@ -1,6 +1,6 @@
 # VBook v5 — страницы, настоящие главы и сцены (ADR)
 
-Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); 2–7 не начаты.**
+Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); 3–7 не начаты.**
 Основа: разведка `reports/2026-12-06/cover-typography-recon.md` (HEAD: backend 963b606, web ff16de3, android ee45f04,
 docs 2f1eed1). Решения владельца — §1. Предыдущий формат — [`VBOOK_FORMAT_V4.md`](VBOOK_FORMAT_V4.md).
 
@@ -211,6 +211,41 @@ cover → для каждой главы по chapters_order: [part.title_page �
 | позже | Анимированные страницы: `video.action` → GPU (решение 16) | backend, фронты | после v5 |
 
 Шаги 2–5 — один общий релиз backend + web + APK. Шаги 1 и 6 можно выпустить раньше. Тесты: добавить проверку подписей и `playback_order` в `GET /book` (сейчас их нет, поэтому баги нумерации не ловились).
+
+### 10.1 Шаг 2 — как сделано (ветка `feat/vbook-v5` backend, 2026-12-07)
+
+Ветка долгая, в `main` не вливается до общего релиза шагов 2–5. Пакеты: `@animastor/vbook-runtime` **0.10.0**,
+`@animastor/ai-analysis` 0.5.0, `@animastor/parser` 0.1.3 (не опубликованы; backend на ветке берёт их `file:`).
+
+**Версия runtime — 0.10.0, не 1.0.0.** На 0.x минорная версия и есть ломающая: `^0.9.0` / `^0.5.0` её не подхватят;
+1.0.0 обещала бы стабильный API, а API v5 ещё меняется в шагах 3–4. Одна копия пакета у backend — через
+`overrides` (`"@animastor/vbook-runtime": "$@animastor/vbook-runtime"`), editor/player/ai-analysis получают ту же 0.10.0.
+
+Имена и форма — как в §4–§5; ниже то, что уточнено или отличается, с причиной.
+
+| Где | Как сделано | Почему |
+|---|---|---|
+| Схемы | `schemas/vbook-bundle-5.schema.json` + `schemas/vbook-page-5.schema.json` (`$id …/vbook-page-5.schema.json`); `vbook-bundle-4` удалена | страница — общий `$ref` для обложки, частей и глав |
+| Валидатор | `validateBundleObject` / `validateBundleFile` возвращают новое поле `warnings` (неизвестный `kind`, непустой `video.action`); уникальность `part_id` — только валидатор (как уникальность героев); `validateBundleFile('book.json')` проверяет обложку и части | §4.1: «сохраняется, валидатор даёт предупреждение» — ошибкой это быть не может |
+| Отказ v4-полей | валидатор и схема отвергают `chapter.chapter_index`, `chapter.intro`, тип главы `cover`, сцены `chapter_intro`/`cover`, юниты `typography` | книга v4 с ними не должна молча пройти как v5 |
+| Часть | `structure.parts[]` = поля §4.3 **+ `first_segment_index`, `start_offset`** (из детектора) | bootstrap по ним находит часть сегмента (`chapter.part_id`) и не пересчитывает границы |
+| Глава | `type`: `poem` → `body`, неизвестный → `chapter`; поле `chapter_title` **не пишется** (только `title`) | один источник названия; editor пока пишет `chapter_title` у новой главы — шаг 4 |
+| Окна bootstrap | опция `segmentIndex` (была `chapterIndex`), `window_data.segment_index`; `DuplicateSegmentIndexError` (`duplicate_segment_index`), `findChapterBySegmentIndex`, `assertUniqueSegmentIndex`, `insertIntoChaptersOrder` | §4.2 |
+| Обложка | `pages.coverAudioText(title, author, lang)`: ru «Автор. «Название».», остальные «Title, written by Author.»; без автора — только название (ru в «»); `text` = «Название\n\nАвтор» | §4.4 |
+| Промпты страниц | `pages.buildTypographyPagePrompt` + основа по `kind`: титул главы — прежняя «title page typography» (картинка как в v4), обложка «book cover typography», часть «part title page typography», эпиграф «epigraph page typography, short quotation set in italics» | титулы глав не меняются визуально |
+| Титул главы | нет второй строки, если название = голый номер («Глава 1\n1», import_1786345731767); без `label` с номером — только номер («III») | прежняя защита v4 перенесена; §5 |
+| `collectPages` | `[{ page, owner: { kind: 'book'\|'part'\|'chapter', id } }]` | редактору и генерации нужен владелец страницы |
+| `collectPlaybackOrder(book, { lang })` | элемент страницы несёт ещё `page_kind`; у обложки `chapter_id: null` (страница книги, не главы); `gen_chapter_id: '_pages'`, `gen_scene_id` = `page_id` | плееру/навигатору не нужно искать страницу ради её вида |
+| `labels` | `chapterLabels(book, lang)` → Map `chapter_id` → подпись (`body` → null); `sceneLabel(n)`; `pageLabel(page, owner, lang)`. Глава без слов из книги → имя типа («Глава», «Эпилог»); префикс части — только когда одинаковая подпись главы встречается в разных частях | §5 |
+| Экспорт пакета | `./pages`, `./labels`; удалён `./lazy-book/parse` | §9 |
+| Детектор (шаг 2 в ai-analysis) | `parts[].epigraph = {start_offset,end_offset}\|null` в детерминированном пути и `ai-merge`; отдельная строка названия части («ЧАСТЬ ПЕРВАЯ» + «ДОРОГА») не попадает в эпиграф; новая группа ключевых слов `preface` (предисловие/preface/préface/vorwort/przedmowa — убраны из introduction/prologue); типы `preface`/`introduction`/`afterword`/`appendix` не отбрасываются | решение 17; §2 |
+| backend | удалены `POST /book/:id/lazy-parse`, `/lazy-parse-to`, `routes/book/parse-routes.cjs`, `txt-importer.lazyParse*`, `text-utils.stripStructureFromText`; `GET /source` и `POST /snapshot` — в `routes/book/source-routes.cjs`; bootstrap не пишет `has_prologue`/`has_epilogue`/сырые `parts`; сводка глав импорта/bootstrap отдаёт `title`/`segment_index` (окончательная форма — шаг 4) | §9 |
+| editor (не опубликован) | `POST /book/blank` пишет `vbook_version` = `SUPPORTED_VBOOK_VERSION` установленного runtime, не литерал 4 | иначе пустая книга рождается нечитаемой |
+
+Не сделано в шаге 2 (места помечены `// v5 step 3|4`): генерация страниц, аудио/картинки/склейка без
+`chapter_intro`/`typography` (шаг 3); `GET /book` (`scene_list` = `[]`, пока нет `playback_order`), `GET /book/:id/cover`,
+`progress-adapter`, ассистент, player, `ai/examples` + `refineDraft` (шаг 4). Список и таблица падений тестов —
+`reports/2026-12-07/v5-step2.md` §5, §7.
 
 ## 11. Открыто
 

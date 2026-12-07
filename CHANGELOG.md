@@ -6,6 +6,20 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-07
 
+### VBook v5, шаг 2 — ядро формата (ветка `feat/vbook-v5`, не влита; `architecture/VBOOK_FORMAT_V5.md` §10.1)
+
+- `@animastor/vbook-runtime` **0.10.0** (ломающая): книги пишутся и читаются только как `vbook_version = 5`; книга v4
+  → `unsupported_vbook_version` (`supported: 5`). Схемы `vbook-bundle-5` + `vbook-page-5`. Страницы (`book.json.cover`,
+  `structure.parts[].title_page` / `epigraph_page`, `chapter.title_page`), настоящие главы с `segment_index` и типом
+  как в книге, `collectScenes` (только сцены) / `collectPages` / `collectPlaybackOrder`, хелпер подписей `labels`.
+  Удалены сцены-интро, глава-обложка, юниты `typography`, lazy-parse, `has_prologue`/`has_epilogue`,
+  `collectSceneList`.
+- `@animastor/ai-analysis` 0.5.0: эпиграф части (`parts[].epigraph`), тип `preface`, отдельная строка названия
+  части. `@animastor/parser` 0.1.3: `preface` в типах сегментов.
+- backend (ветка): удалены маршруты `lazy-parse`, `lazy-parse-to`; bootstrap идёт по `segment_index`.
+- Шаги 2–5 выходят одним релизом (backend + web + APK); до него прод остаётся на VBook 4. Публикация пакетов —
+  владельцем.
+
 ### VBook v5, шаг 1 — детектор структуры влит в `main` backend (отдельный релиз, `architecture/VBOOK_FORMAT_V5.md` §7)
 
 - `feat/v5-structure-detector` влита в `main` `animastor-backend` (`--no-ff`); пакеты `@animastor/ai-analysis` 0.4.0 и

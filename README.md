@@ -120,6 +120,7 @@
 
 | Document | Description |
 |---|---|
+| [`STRATEGY.md`](strategy/STRATEGY.md) | Strategic vector and competitors; reviewed quarterly |
 | [`OSS_IDEAS.md`](strategy/OSS_IDEAS.md) | Ideas from open-source: audiobook, characters, video, orchestration, licenses |
 
 ---

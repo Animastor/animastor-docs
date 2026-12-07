@@ -6,6 +6,22 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-07
 
+### VBook v5, шаг 4 — `GET /book`, страницы в редакторе и ассистенте, подписи прогресса (ветка `feat/vbook-v5`, не влита; `architecture/VBOOK_FORMAT_V5.md` §5, §8, §9, §10.3)
+
+- `GET /book`: `playback_order[]` (обложка → страницы части → титул главы → сцены, у каждого элемента `label`) и
+  `display_label` у глав, сцен и страниц. Убраны `scene_list`, `is_special`, `display_number`, `display_index`,
+  заполнение `chapter_title` из `chapter.intro`. `PUT /book` вычисляемые поля не сохраняет.
+- Страницы: `PATCH /api/v1/book/:bookId/pages/:pageId` (текст, текст для голоса, голос, стиль, промпт,
+  `hold_seconds`, `audio: null`) и «Добавить обложку» `POST /api/v1/book/:bookId/cover` `{ title, author }`.
+  Правка текста или стиля пересобирает промпт картинки; устаревает только нужный слой.
+- Поле главы — `title` (`chapter_title` от старых клиентов принимается). `GET /book/:id/cover` и
+  `cancel-worker type:'cover'` удалены.
+- Прогресс генерации: подписи глав, сцен и страниц на языке книги («Титул: Глава первая», «Обложка»), у каждой строки
+  `scenes[]` — `label`; «Chapter N» по индексу больше не строится.
+- Ассистент: позиция называется подписями v5, страница правится путями `/pages/<page_id>/<поле>`.
+- Сводки импорта отдают `display_label` главы. Мёртвый `ai-service.refineDraft` удалён.
+- Пакеты `@animastor/editor` **0.7.0** и `@animastor/assistant` **0.4.0** — публикация владельцем.
+
 ### VBook v5, шаг 3 — генерация страниц и склейка по порядку воспроизведения (ветка `feat/vbook-v5`, не влита; `architecture/VBOOK_FORMAT_V5.md` §6, §10.2)
 
 - Решения владельца 18–19 (`@animastor/vbook-runtime` **0.10.1**): текст для голоса страницы — строки соединяются

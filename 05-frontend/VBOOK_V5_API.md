@@ -1,6 +1,6 @@
 # VBook v5 — API для фронтов (эталон шага 5)
 
-Статус: **контракт ветки `feat/vbook-v5` backend** (шаги 2–4b, 2026-12-07); в `main` и на прод выходит одним релизом
+Статус: **контракт ветки `feat/vbook-v5` backend** (шаги 2–4c, 2026-12-07); в `main` и на прод выходит одним релизом
 с web и android (шаг 5). Формат и решения — [`architecture/VBOOK_FORMAT_V5.md`](../architecture/VBOOK_FORMAT_V5.md);
 паритет фронтов — по правилам [`architecture/ANDROID_WEB_PARITY.md`](../architecture/ANDROID_WEB_PARITY.md).
 Примеры ниже сняты с настоящих маршрутов на тестовой книге шага 2 (`backend/tests/helpers/vbook-v5-fixture.js`:
@@ -21,8 +21,19 @@
   Слова из самой книги («ЧАСТЬ ПЕРВАЯ», «Пролог») остаются как в книге (решение 19).
 - Страница в генерации и медиа — пара `chapter_id = "_pages"`, `scene_id = page_id` (`pg-xxxxxxxx`). Все
   scene-маршруты медиа работают для страниц с этой парой.
+- **Готовность одна** (шаг 4c, решение 20): состояние слоя — `ready | stale | pending | missing | placeholder | none`;
+  одно и то же в `/playback-queue`, `/status`, `/assets-state`, сторибоарде и прогрессе. Фронт готовность сам не
+  выводит (по наличию файла, по Redis, по `gen_jobs`). `placeholder` (тишина-заглушка) — **не** готово.
+- **Медиа — по URL с версией** (`?v=<версия содержимого>`): новая версия ⇒ новый URL ⇒ кэш клиента (Cache API,
+  диск android) ключуется URL, а не `build_id + chapter:scene:unit`. Сервер отдаёт файлы с `ETag` и
+  `Cache-Control`; `If-None-Match` → `304`.
 
 ## 2. `GET /api/v1/book/:bookId`
+
+`book.layer_config` (шаг 4c, решение 22) — значение из PostgreSQL (`book_layer_config`, иначе значения по
+умолчанию); в `book.json` его нет, экспорт `.vbook` его не пишет. Менять — `PUT /api/v1/book/:bookId/layer-config`
+(книга без строки `books` → `409 {"error":"book_not_registered"}`). Импорт `.vbook`, где `book.layer_config`
+есть, заполняет строку PG один раз; повторный импорт её не меняет.
 
 Новые вычисляемые поля (не хранятся, `PUT /book` их снимает):
 
@@ -209,25 +220,33 @@
 
 ### 4.1 Очередь — `GET /api/v1/book/:bookId/playback-queue`
 
-Один элемент на элемент `playback_order`, в том же порядке.
+**Единственный источник очереди плеера** (решение 21). Один элемент на элемент `playback_order`, в том же порядке;
+плеер играет элементы с `playable: true` и **пропускает** остальные (они остаются в ответе — для навигатора и
+подписей).
 
 | Поле | Сцена | Страница |
 |---|---|---|
-| `index`, `kind`, `label`, `chapter_id`, `gen_chapter_id`, `gen_scene_id`, `chunk_id` | да | да |
-| `audio` | `{ url, ready }` | `{ url, ready }` |
-| `scene_id`, `storyboard` | да (сторибоард и тайминги — как раньше) | — |
+| `index`, `kind`, `label`, `chapter_id`, `gen_chapter_id`, `gen_scene_id` | да | да |
+| `state` `{audio, image, video}` | состояния готовности (§1) | то же; `video` всегда `none`; без озвучки `audio: none` |
+| `playable` | ⇔ `state.audio = ready` | ⇔ готово аудио **или** готова картинка |
+| `duration_sec` | точная длина готового аудио; иначе `null` | длина готового аудио; аудио нет / не готово, картинка готова → `hold_seconds`; не играется → `null` |
+| `audio` | `{url, version}` с `?v=` — только когда аудио готово, иначе `null` | то же |
+| `scene_id`, `storyboard` (URL с `?v=`), `video` (`{url, version}` или `null`) | да | — |
 | `page_id`, `page_kind`, `has_audio`, `hold_seconds` | — | да |
-| `image` | — | URL картинки или **`null`** (картинки ещё нет → шторы, решение 15) |
-| `duration_sec` | `null` (длина — из сторибоарда) | длина аудио страницы, иначе `hold_seconds`, иначе 5 с |
+| `image` | — | URL картинки с `?v=`, если готова; иначе **`null`** |
 
-Корень: `book_id`, `build_id`, `total`, `items`, **`background.image`** — картинка обложки для фона до старта (или
-`null`), поля окна импорта (`total_scenes`, …), как отдавал `GET /chunks`.
+Корень: `book_id`, `build_id`, `total`, **`playable`** (сколько элементов играется), `items`, **`background.image`** —
+картинка обложки (с `?v=`) или `null` (шторы, решение 15), поля окна импорта (`total_scenes`, `windows_done`).
+`chunk_id` удалён (шаг 4c). Пример — фикстура шага 2 с готовыми: обложкой (аудио и картинка), сценой 1 пролога,
+страницей части (только аудио), эпиграфом (только картинка → держится 8 с = его `hold_seconds`); сцена 2 пролога —
+`stale` (текст изменён после приёма), сцена 1 предисловия — `placeholder`. Версии в примере — заглушки фикстуры.
 
 ```json
 {
   "book_id": "{book}",
   "build_id": "build_{book}",
   "total": 22,
+  "playable": 4,
   "items": [
     {
       "index": 0,
@@ -235,80 +254,193 @@
       "label": "Обложка",
       "chapter_id": null,
       "gen_chapter_id": "_pages",
-      "gen_scene_id": "pg-5db6f80d",
-      "chunk_id": "{book}__pages_pg-5db6f80d_0001",
-      "audio": {
-        "url": "/api/v1/scene/{book}/_pages/pg-5db6f80d/audio",
-        "ready": true
+      "gen_scene_id": "pg-6e8b0d9d",
+      "state": {
+        "audio": "ready",
+        "image": "ready",
+        "video": "none"
       },
-      "page_id": "pg-5db6f80d",
+      "audio": {
+        "url": "/api/v1/scene/{book}/_pages/pg-6e8b0d9d/audio?v=eeeeeeeeeeeeeeee",
+        "version": "eeeeeeeeeeeeeeee"
+      },
+      "page_id": "pg-6e8b0d9d",
       "page_kind": "cover",
       "has_audio": true,
-      "image": "/api/v1/scene/{book}/_pages/pg-5db6f80d/image",
+      "image": "/api/v1/scene/{book}/_pages/pg-6e8b0d9d/image?v=dddddddddddddddd",
       "hold_seconds": 5,
-      "duration_sec": 4.8
+      "playable": true,
+      "duration_sec": 3.25
     },
     {
       "index": 1,
       "kind": "page",
       "label": "Титул: Пролог",
-      "chapter_id": "ch-357cd65e",
+      "chapter_id": "ch-c5dfdad3",
       "gen_chapter_id": "_pages",
-      "gen_scene_id": "pg-10a1b72c",
-      "chunk_id": "{book}__pages_pg-10a1b72c_0001",
-      "audio": {
-        "url": "/api/v1/scene/{book}/_pages/pg-10a1b72c/audio",
-        "ready": false
+      "gen_scene_id": "pg-71112b49",
+      "state": {
+        "audio": "pending",
+        "image": "pending",
+        "video": "none"
       },
-      "page_id": "pg-10a1b72c",
+      "audio": null,
+      "page_id": "pg-71112b49",
       "page_kind": "chapter_title",
       "has_audio": true,
       "image": null,
       "hold_seconds": 5,
-      "duration_sec": 5
+      "playable": false,
+      "duration_sec": null
     },
     {
       "index": 2,
       "kind": "scene",
       "label": "Сцена 1",
-      "chapter_id": "ch-357cd65e",
-      "gen_chapter_id": "ch-357cd65e",
-      "gen_scene_id": "sc-68b7ac4e",
-      "chunk_id": "{book}_ch-357cd65e_sc-68b7ac4e_0001",
-      "audio": {
-        "url": "/api/v1/scene/{book}/ch-357cd65e/sc-68b7ac4e/audio",
-        "ready": false
+      "chapter_id": "ch-c5dfdad3",
+      "gen_chapter_id": "ch-c5dfdad3",
+      "gen_scene_id": "sc-aa8c6366",
+      "state": {
+        "audio": "ready",
+        "image": "ready",
+        "video": "pending"
       },
-      "scene_id": "sc-68b7ac4e",
-      "storyboard": "/api/v1/scene/{book}/ch-357cd65e/sc-68b7ac4e/storyboard",
-      "duration_sec": null
+      "audio": {
+        "url": "/api/v1/scene/{book}/ch-c5dfdad3/sc-aa8c6366/audio?v=aaaaaaaaaaaaaaaa",
+        "version": "aaaaaaaaaaaaaaaa"
+      },
+      "scene_id": "sc-aa8c6366",
+      "playable": true,
+      "duration_sec": 25.176,
+      "storyboard": "/api/v1/scene/{book}/ch-c5dfdad3/sc-aa8c6366/storyboard?v=aaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbb",
+      "video": null
+    },
+    {
+      "index": 3,
+      "kind": "scene",
+      "label": "Сцена 2",
+      "chapter_id": "ch-c5dfdad3",
+      "gen_chapter_id": "ch-c5dfdad3",
+      "gen_scene_id": "sc-b8abb372",
+      "state": {
+        "audio": "stale",
+        "image": "pending",
+        "video": "pending"
+      },
+      "audio": null,
+      "scene_id": "sc-b8abb372",
+      "playable": false,
+      "duration_sec": null,
+      "storyboard": "/api/v1/scene/{book}/ch-c5dfdad3/sc-b8abb372/storyboard?v=0.0",
+      "video": null
+    },
+    {
+      "index": 5,
+      "kind": "scene",
+      "label": "Сцена 1",
+      "chapter_id": "ch-897b5ae8",
+      "gen_chapter_id": "ch-897b5ae8",
+      "gen_scene_id": "sc-2871c438",
+      "state": {
+        "audio": "placeholder",
+        "image": "pending",
+        "video": "pending"
+      },
+      "audio": null,
+      "scene_id": "sc-2871c438",
+      "playable": false,
+      "duration_sec": null,
+      "storyboard": "/api/v1/scene/{book}/ch-897b5ae8/sc-2871c438/storyboard?v=0.0",
+      "video": null
+    },
+    {
+      "index": 7,
+      "kind": "page",
+      "label": "Титул: ЧАСТЬ ПЕРВАЯ",
+      "chapter_id": "ch-90aac719",
+      "gen_chapter_id": "_pages",
+      "gen_scene_id": "pg-cc108c99",
+      "state": {
+        "audio": "ready",
+        "image": "pending",
+        "video": "none"
+      },
+      "audio": {
+        "url": "/api/v1/scene/{book}/_pages/pg-cc108c99/audio?v=eeeeeeeeeeeeeeee",
+        "version": "eeeeeeeeeeeeeeee"
+      },
+      "page_id": "pg-cc108c99",
+      "page_kind": "part_title",
+      "has_audio": true,
+      "image": null,
+      "hold_seconds": 5,
+      "playable": true,
+      "duration_sec": 3.25
+    },
+    {
+      "index": 8,
+      "kind": "page",
+      "label": "Эпиграф: ЧАСТЬ ПЕРВАЯ",
+      "chapter_id": "ch-90aac719",
+      "gen_chapter_id": "_pages",
+      "gen_scene_id": "pg-1de8f658",
+      "state": {
+        "audio": "none",
+        "image": "ready",
+        "video": "none"
+      },
+      "audio": null,
+      "page_id": "pg-1de8f658",
+      "page_kind": "epigraph",
+      "has_audio": false,
+      "image": "/api/v1/scene/{book}/_pages/pg-1de8f658/image?v=dddddddddddddddd",
+      "hold_seconds": 8,
+      "playable": true,
+      "duration_sec": 8
     },
     {
       "…": "…"
     }
   ],
   "background": {
-    "image": "/api/v1/scene/{book}/_pages/pg-5db6f80d/image"
+    "image": "/api/v1/scene/{book}/_pages/pg-6e8b0d9d/image?v=dddddddddddddddd"
   },
-  "total_scenes": 22
+  "total_scenes": 22,
+  "windows_done": true
 }
 ```
 
-Страница играет **одной картинкой на всю длительность** со своим аудио (без аудио — тишина `duration_sec`).
-Переход к следующему элементу — по окончании `duration_sec`.
+Страница играет **одной картинкой на всю длительность** со своим аудио; без готовой картинки — шторы. Переход к
+следующему играемому элементу — по окончании `duration_sec`. Когда сгенерируется новое, очередь запрашивается
+снова (после события прогресса или по таймеру); URL с новой версией — новый файл.
 
-### 4.2 Медиа страниц
+### 4.2 Медиа
 
-`GET /api/v1/scene/:bookId/_pages/:pageId/audio` — mp3 страницы (`{book}__pages_{pg}.mp3`);
-`GET /api/v1/scene/:bookId/_pages/:pageId/image` — картинка (`{book}__pages_{pg}_page.png`); нет файла → 404.
-Проверено HTTP-тестом на файлах с диска (`backend/tests/vbook-v5-player-queue.test.js`).
+- `GET /api/v1/scene/:bookId/:chapterId/:sceneId/audio` — mp3 элемента (для страниц `chapterId = _pages`).
+- `GET /api/v1/scene/:bookId/_pages/:pageId/image` — картинка страницы по точному имени
+  (`{book}__pages_{pg}_page.png`); для сцены — картинка первого юнита, у которого она есть.
+- `GET /api/v1/iu-image/:bookId/:chapterId/:sceneId/:unitId` — картинка юнита по точному имени.
+- Картинки отдаются с `ETag`, `Last-Modified`, `Cache-Control`; `If-None-Match` с тем же ETag → `304`; файла нет →
+  `404`. Брать URL из очереди / сторибоарда (с `?v=`), не собирать самим.
 
-### 4.3 `GET /api/v1/book/:bookId/assets-state`
+### 4.3 `GET /api/v1/scene/:bookId/:chapterId/:sceneId/status`
 
-Прежние поля остаются; `cover_iu_total` / `cover_iu_ready` удалены. Новые:
-`scenes: { total, audio_ready, image_ready, video_ready }` и
-`pages: { total, audio_total, audio_ready, image_ready }` (страницы считаются по файлам; `audio_total` — страницы
-с озвучкой). Скоуп `chapter` включает страницы главы (и страницы части, если глава первая в части).
+`audio_ready` / `image_ready` / `video_ready` — `true` только при `ready` (placeholder — `false`); новые
+`state {audio, image, video}` и `version {audio, image, video}`.
+
+### 4.4 Сторибоард — `GET /api/v1/scene/:bookId/:chapterId/:sceneId/storyboard`
+
+Юниты, их текст и порядок — из JSON книги (правка в редакторе или ассистентом видна сразу); тайминги
+`start_ms` / `end_ms` — из PG по `unit_id`, только когда аудио сцены готово (иначе пропорционально тексту). У юнита —
+`image {url (с ?v=), state}`. Корень: `duration_sec` (точная длина готового аудио или `null`), `duration_source`.
+GET ничего не пишет. `/timings` — те же правила.
+
+### 4.5 `GET /api/v1/book/:bookId/assets-state`
+
+Счётчики — по готовности над `playback_order` (скоупы `book` / `chapter` / `scene`, страницы включены).
+`audio_ready` и т. п. — число `ready`; новые `total`, `audio_placeholder`, `states {audio|image|video: {ready, stale,
+pending, missing, placeholder, none}}`, `scenes {…}`, `pages {…}`. Удалены `total_chunks`, `audio_ready_real`,
+`scope_audio_ready_real`, `cover_iu_total` / `cover_iu_ready`.
 
 ## 5. Прогресс генерации (`GET /generate/progress`, `/generate/stream`)
 
@@ -338,13 +470,19 @@
 | сводки импорта `chapters_summary[].chapter_title` / `chapter_index` | `chapter_id`, `title`, `segment_index`, `display_label` |
 | строки прогресса с `type: "cover"` на фронтах | строки по `label` |
 | fallback `chapter_id ?? chapter`, обход глав в `sceneRefs()` | `playback_order[]` |
+| `GET /api/v1/chunk/:id`, `/chunk/:id/audio`, `/image`, `/video`, `/storyboard` (android `BackendApi.kt:15–39`) | **удалены** (шаг 4c, записей-чанков в Redis нет): очередь — `/playback-queue`, медиа — scene-маршруты, сторибоард — scene-маршрут |
+| `playback-queue.items[].chunk_id`, `audio.ready` | удалены; `state`, `playable`, `audio` = `null` пока не готово |
+| готовность «файл есть» (`/status.audio_ready` по файлу, placeholder = готово) | `state.*` (§1); placeholder — не готово |
+| `assets-state.total_chunks`, `audio_ready_real`, `scope_audio_ready_real` | `total`, `audio_ready` (уже без placeholder), `audio_placeholder`, `states` |
+| кэш медиа по `build_id + chapter:scene:unit` | кэш по URL с `?v=` |
+| `book.layer_config` из `book.json` | из PG (то же поле `GET /book`); `PUT /layer-config` → `409` для незарегистрированной книги |
 
 ## 7. Работы шага 5 по экранам (web и android одинаково)
 
 | Экран | Что сделать |
 |---|---|
-| Плеер | очередь из `playback-queue`; страница — картинка на `duration_sec` + её аудио; `image: null` → шторы; фон до старта — `background.image`; убрать обложку-главу и `cover_*` |
-| Навигатор / сторибоард | список из `playback_order` с `label`; страницы — отдельные строки; подписи глав — `display_label`; убрать `scene_list`, `is_special`, `display_*`, fallback-обход глав |
-| Генератор | скоупы «книга / глава / с текущей позиции» — позиция может быть страницей (`_pages`, `page_id`); прогресс по `label`, счётчики `items.scenes` / `items.pages`; `assets-state.pages`; без `cancel-worker type:cover` |
-| Редактор | панель страницы (`PATCH /pages/:pageId`: текст, текст для голоса, голос, стиль, промпт, `hold_seconds`, «без озвучки»); «Добавить обложку» / «Удалить обложку»; «Пересобрать титул» у главы; название главы — `title` |
+| Плеер | очередь **только** из `playback-queue`; играть `playable`, пропускать остальное; страница — картинка на `duration_sec` + её аудио; `image: null` → шторы; фон до старта — `background.image`; медиа по URL из ответа (с `?v=`), кэш по URL; перезапрос очереди после прогресса; убрать обложку-главу, `cover_*`, `chunk_id`, вызовы `/chunk/*` и свою логику готовности |
+| Навигатор / сторибоард | состояние элемента — `state` очереди / `/status` (не «файл есть»); картинки юнитов — `image.url` сторибоарда; список из `playback_order` с `label`; страницы — отдельные строки; подписи глав — `display_label`; убрать `scene_list`, `is_special`, `display_*`, fallback-обход глав |
+| Генератор | счётчики `assets-state` — по готовности (`states`, `audio_placeholder`), без `*_real` и `total_chunks`; скоупы «книга / глава / с текущей позиции» — позиция может быть страницей (`_pages`, `page_id`); прогресс по `label`, счётчики `items.scenes` / `items.pages`; `assets-state.pages`; без `cancel-worker type:cover` |
+| Редактор | панель страницы (`PATCH /pages/:pageId`: текст, текст для голоса, голос, стиль, промпт, `hold_seconds`, «без озвучки»); «Добавить обложку» / «Удалить обложку»; «Пересобрать титул» у главы; название главы — `title`; настройки слоёв — `book.layer_config` из `GET /book`, `PUT /layer-config` может ответить `409 book_not_registered` |
 | Импорт | сводка глав по `display_label`; android — убрать `GET /book/:id/cover` и `lazyParse*` |

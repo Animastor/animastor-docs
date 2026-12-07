@@ -116,6 +116,14 @@
 
 ---
 
+## 🧭 Strategy — `strategy/`
+
+| Document | Description |
+|---|---|
+| [`OSS_IDEAS.md`](strategy/OSS_IDEAS.md) | Ideas from open-source: audiobook, characters, video, orchestration, licenses |
+
+---
+
 ## 🗂 Knowledge Base (root `docs/`)
 
 | Document | Description |

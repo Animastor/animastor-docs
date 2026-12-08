@@ -479,6 +479,10 @@ pending, missing, placeholder, none}}`, `scenes {…}`, `pages {…}`. Удал�
 
 ## 7. Работы шага 5 по экранам (web и android одинаково)
 
+> **Web — сделано 08.12** (ветка `animastor-web` `feat/vbook-v5`, не влита; отчёт `reports/2026-12-08/v5-step5-web.md`;
+> файлы и что повторить в android — `architecture/ANDROID_WEB_PARITY.md`, раздел «VBook 5 — шаг 5 (web) → шаг 6
+> (Android)»). Android — шаг 6.
+
 | Экран | Что сделать |
 |---|---|
 | Плеер | очередь **только** из `playback-queue`; играть `playable`, пропускать остальное; страница — картинка на `duration_sec` + её аудио; `image: null` → шторы; фон до старта — `background.image`; медиа по URL из ответа (с `?v=`), кэш по URL; перезапрос очереди после прогресса; убрать обложку-главу, `cover_*`, `chunk_id`, вызовы `/chunk/*` и свою логику готовности |

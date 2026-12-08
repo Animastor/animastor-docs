@@ -37,7 +37,7 @@ All notable changes to Animastor are documented here.
   очереди, миниатюры — `image.url` сторибоарда; генератор: «сцены N/M · страницы N/M», подписи `label`, v5
   `assets-state`, скоуп от страницы, `layer_config_not_registered`; редактор: панель страницы, обложка add/delete
   с `cleanup`, «Пересобрать титул», глава — `title`; ассистент и карточка героя — подписи с сервера.
-- Android 0.4.0 (27), `b482c03`..`7c3a62a`; `testDebugUnitTest` 435/0, `./apk-build.sh release` OK; смоук на тестовом
+- Android 0.4.0 (27), `b482c03`..`dfcef0a`; `testDebugUnitTest` 435/0, `./apk-build.sh release` OK; смоук на тестовом
   стеке совпал с web (22 элемента `playback_order`, playable 0, шторы, те же подписи). Отчёт —
   `reports/2026-12-08/v5-step5-android.md`.
 

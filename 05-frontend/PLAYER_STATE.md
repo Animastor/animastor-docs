@@ -1,11 +1,11 @@
 # Player State After Regeneration
 
-> **VBook 5 (web `@animastor/web-player` 0.2.0, 2026-12-08; android — шаг 6).** Ниже — раздел «VBook 5: очередь с
-> сервера» — действующее поведение web. Разделы 3–5 и сценарии описывают прежнюю модель (обложка-битмап, ключ кэша
-> `buildId`, очистка кэша при генерации) и остаются для android до шага 6 (`architecture/ANDROID_WEB_PARITY.md`,
-> раздел «VBook 5 — шаг 5 (web) → шаг 6 (Android)»).
+> **VBook 5 (web `@animastor/web-player` 0.2.0, 2026-12-08; android — 0.4.0 (27), 08.12).** Ниже — раздел «VBook 5:
+> очередь с сервера» — действующее поведение обоих фронтов. Разделы 3–5 и сценарии описывают прежнюю модель
+> (обложка-битмап, ключ кэша `buildId`, очистка кэша при генерации) и оставлены как история
+> (`architecture/ANDROID_WEB_PARITY.md`, раздел «VBook 5 — шаг 5 (web) → шаг 6 (Android)»).
 
-## VBook 5: очередь с сервера (web 0.2.0)
+## VBook 5: очередь с сервера (web 0.2.0, android 0.4.0 (27))
 
 Контракт — `05-frontend/VBOOK_V5_API.md` §4, решения 15, 20, 21 (`architecture/VBOOK_FORMAT_V5.md`).
 

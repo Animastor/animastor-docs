@@ -1,5 +1,35 @@
 # Player State After Regeneration
 
+> **VBook 5 (web `@animastor/web-player` 0.2.0, 2026-12-08; android — шаг 6).** Ниже — раздел «VBook 5: очередь с
+> сервера» — действующее поведение web. Разделы 3–5 и сценарии описывают прежнюю модель (обложка-битмап, ключ кэша
+> `buildId`, очистка кэша при генерации) и остаются для android до шага 6 (`architecture/ANDROID_WEB_PARITY.md`,
+> раздел «VBook 5 — шаг 5 (web) → шаг 6 (Android)»).
+
+## VBook 5: очередь с сервера (web 0.2.0)
+
+Контракт — `05-frontend/VBOOK_V5_API.md` §4, решения 15, 20, 21 (`architecture/VBOOK_FORMAT_V5.md`).
+
+- **Источник очереди — только `GET /book/:id/playback-queue`.** Хост (генератор, открытие / импорт книги)
+  испускает `playbackPrepared {bookId, buildId, softRefresh?}` — без списка сцен и без картинки обложки; плеер
+  сам читает очередь (`playbackStore.loadQueue`). В очередь плеера попадают только элементы `playable: true`
+  (`models.queueRefs`); остальные пропускаются — тишины-заглушки нет.
+- **Элемент = сцена или страница.** Сцена: аудио, сторибоард, видео — по URL элемента (с `?v=`); картинки
+  юнитов — `image.url` сторибоарда при `state: ready`, иначе «картинки нет». Страница: одна картинка на
+  `duration_sec` (её аудио, если есть); `image: null` → шторы поверх (`pageCurtains`). `GET …/status` плеер не
+  вызывает: готовность — только `state` / `playable` очереди.
+- **Фон до старта** — `background.image` очереди; нет — шторы.
+- **Мягкое обновление.** Событие прогресса генерации (`softRefresh: true`) → плеер перечитывает очередь и
+  заменяет её, оставаясь на текущем элементе (поиск по паре); новые играемые элементы и новые версии URL
+  берутся при следующем входе в элемент. Кэш при генерации **не** очищается.
+- **Кэш медиа** (`mediaCache.ts`, Cache API) — ключ = полный URL с версией. Новая версия ⇒ новый URL ⇒ промах ⇒
+  новый файл; запись новой версии удаляет старые версии того же пути. `evictSceneMedia` / `evictChapterMedia` —
+  по сегментам пути (книга / глава / элемент), страница — пара `_pages` / `page_id`; `clearCache(book)` — по книге.
+- **Позиция** — элемент очереди: сохраняется пара `chapterId` / `sceneId` (`gen_chapter_id` / `gen_scene_id`; у
+  страницы `_pages` / `page_id`) и индекс; восстановление — сначала по паре, индекс — запасной.
+- Тесты: `packages/animastor-web-player/test/playbackQueueV5.test.ts`, `playbackPlaceholderFallback.test.ts`
+  (страница: удержание / шторы), `mediaCache.test.ts`.
+
+
 ## Problem
 
 After GPU generation completes, the book content is updated, but the player remains in the old state. If the player is simply restarted (`preparePlayback` → `SCENE_READY`), the user loses position, current phase (paused is reset), and the UI glitches.

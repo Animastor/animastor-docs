@@ -4,6 +4,25 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-08
+
+### VBook v5, шаг 5 — web на контракте v5 (ветка `animastor-web` `feat/vbook-v5`, не влита; `05-frontend/VBOOK_V5_API.md` §7, `architecture/ANDROID_WEB_PARITY.md` «VBook 5 — шаг 5 (web) → шаг 6 (Android)», `05-frontend/PLAYER_STATE.md` «VBook 5: очередь с сервера»)
+
+- Тонкий клиент: порядок, подписи, готовность, длительности и версии медиа web берёт только с сервера; модели
+  старого формата (`scene_list`, `is_special`, `display_number`, `display_index`, `chapter_title`, `*_real`,
+  `total_chunks`, `chunk_id`, `sceneRefs()`) удалены.
+- Плеер (`@animastor/web-player` 0.2.0): очередь только `GET /playback-queue`, неиграемое пропускается; страница —
+  картинка на `duration_sec`, без картинки — шторы; фон — `background.image`; кэш по полному URL с `?v=`; позиция —
+  пара элемента (страница тоже); `/status` и обложка-глава не используются.
+- Навигатор (`@animastor/web-navigator` 0.2.0): строки из `playback_order` (страницы — свои строки), главы по
+  `display_label`, состояние строки — `state` очереди, миниатюры — `image.url` сторибоарда.
+- Генератор (`@animastor/web-generator` 0.5.0, `@animastor/web-generator-config` 0.2.0): «сцены N/M · страницы N/M»
+  из `items`, подписи по `label`, строка «что готово» из `assets-state`, скоуп от позиции-страницы, без строк и
+  отмены `cover`; `layer_config` — из `GET /book`, `409 book_not_registered` — понятный текст.
+- Редактор: панель страницы (`PATCH /pages/:pageId`), «Добавить / Удалить обложку» (с подтверждением, неполная
+  очистка показывается), название главы — `title`, «Пересобрать титул» — только явным действием с подтверждением.
+- Android — шаг 6 (ANDROID GAP, таблица в `ANDROID_WEB_PARITY.md`). Пакеты web — публикация владельцем.
+
 ## 2026-12-07
 
 ### VBook v5, шаг 4c — единый источник истины: готовность, плеер, сохранение книги (ветка `feat/vbook-v5`, не влита; `architecture/VBOOK_FORMAT_V5.md` решения 20–22, §10.5; `05-frontend/VBOOK_V5_API.md` §1, §2, §4, §6, §7)

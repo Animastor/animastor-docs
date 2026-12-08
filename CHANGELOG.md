@@ -21,7 +21,25 @@ All notable changes to Animastor are documented here.
   отмены `cover`; `layer_config` — из `GET /book`, `409 book_not_registered` — понятный текст.
 - Редактор: панель страницы (`PATCH /pages/:pageId`), «Добавить / Удалить обложку» (с подтверждением, неполная
   очистка показывается), название главы — `title`, «Пересобрать титул» — только явным действием с подтверждением.
-- Android — шаг 6 (ANDROID GAP, таблица в `ANDROID_WEB_PARITY.md`). Пакеты web — публикация владельцем.
+- Android — шаг 5b закрыл паритет в той же задаче (ниже). Пакеты web — публикация владельцем.
+
+### VBook v5, шаг 5b — Android на контракте v5 (ветка `animastor-android` `feat/vbook-v5`; `05-frontend/VBOOK_V5_API.md` §1–§7, `architecture/ANDROID_WEB_PARITY.md` «VBook 5 — шаг 5 (web) → шаг 6 (Android)»)
+
+- Тонкий клиент, как web: порядок `playback_order`, подписи `label` / `display_label`, готовность `state` / `playable`,
+  `duration_sec` и версии медиа — только с сервера; клиент не нумерует, не собирает URL и не выводит готовность сам.
+- Удалены `ChunkResponse.kt` и `/chunk/*`, `GET /book/{id}/cover` и обложка-битмап, lazy-parse, `cover_iu_*`,
+  `total_chunks`, `*_real`, `scene_list`, `is_special`, `display_number`, `display_index`, `chapter_title`,
+  `chapter_index`, `chunk_id`, обход `sceneRefs`, глава-обложка, строки и `cancel-worker type:"cover"`.
+- Плеер: очередь только из `GET /playback-queue`; страница — одна картинка на `duration_sec` и её аудио, без
+  картинки — шторы; фон — `background.image`; кэш по полному URL `?v=`; позиция — пара `gen_chapter_id` /
+  `gen_scene_id` (страница — `_pages` / `page_id`), мягкое перечитывание очереди.
+- Навигатор: строки из `playback_order`, главы по `display_label`, страницы отдельными строками, состояние — `state`
+  очереди, миниатюры — `image.url` сторибоарда; генератор: «сцены N/M · страницы N/M», подписи `label`, v5
+  `assets-state`, скоуп от страницы, `layer_config_not_registered`; редактор: панель страницы, обложка add/delete
+  с `cleanup`, «Пересобрать титул», глава — `title`; ассистент и карточка героя — подписи с сервера.
+- Android 0.4.0 (27), `b482c03`..`7c3a62a`; `testDebugUnitTest` 435/0, `./apk-build.sh release` OK; смоук на тестовом
+  стеке совпал с web (22 элемента `playback_order`, playable 0, шторы, те же подписи). Отчёт —
+  `reports/2026-12-08/v5-step5-android.md`.
 
 ## 2026-12-07
 

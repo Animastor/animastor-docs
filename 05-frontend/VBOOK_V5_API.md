@@ -481,7 +481,7 @@ pending, missing, placeholder, none}}`, `scenes {…}`, `pages {…}`. Удал�
 
 > **Web — сделано 08.12** (ветка `animastor-web` `feat/vbook-v5`, не влита; отчёт `reports/2026-12-08/v5-step5-web.md`;
 > файлы и что повторить в android — `architecture/ANDROID_WEB_PARITY.md`, раздел «VBook 5 — шаг 5 (web) → шаг 6
-> (Android)»). Android — сделано 08.12 (0.4.0 (27), `b482c03`..`7c3a62a`; отчёт `reports/2026-12-08/v5-step5-android.md`).
+> (Android)»). Android — сделано 08.12 (0.4.0 (27), `b482c03`..`dfcef0a`; отчёт `reports/2026-12-08/v5-step5-android.md`).
 
 | Экран | Что сделать |
 |---|---|

@@ -236,7 +236,8 @@
 | `image` | — | URL картинки с `?v=`, если готова; иначе **`null`** |
 
 Корень: `book_id`, `build_id`, `total`, **`playable`** (сколько элементов играется), `items`, **`background.image`** —
-картинка обложки (с `?v=`) или `null` (шторы, решение 15), поля окна импорта (`total_scenes`, `windows_done`).
+картинка обложки (с `?v=`) или `null` (шторы, решение 15), поля окна импорта из Redis (`total_scenes` — число элементов порядка воспроизведения, `started_scenes`,
+`ready_scenes` — всегда 0, `next_idx`). Поля `windows_done` нет (до шага 6 оно ошибочно стояло в примере).
 `chunk_id` удалён (шаг 4c). Пример — фикстура шага 2 с готовыми: обложкой (аудио и картинка), сценой 1 пролога,
 страницей части (только аудио), эпиграфом (только картинка → держится 8 с = его `hold_seconds`); сцена 2 пролога —
 `stale` (текст изменён после приёма), сцена 1 предисловия — `placeholder`. Версии в примере — заглушки фикстуры.
@@ -406,7 +407,9 @@
     "image": "/api/v1/scene/{book}/_pages/pg-6e8b0d9d/image?v=dddddddddddddddd"
   },
   "total_scenes": 22,
-  "windows_done": true
+  "started_scenes": 22,
+  "ready_scenes": 0,
+  "next_idx": 22
 }
 ```
 
@@ -468,6 +471,7 @@ pending, missing, placeholder, none}}`, `scenes {…}`, `pages {…}`. Удал�
 | прогресс: «Chapter N / Scene N», страницы как `_pages / pg-…` | `labels.*`, `scenes[].label`, `by_layer.*.items` |
 | `PATCH …/scene/:ch/:sc` `chapter_title` | `title` (`chapter_title` пока принимается) |
 | сводки импорта `chapters_summary[].chapter_title` / `chapter_index` | `chapter_id`, `title`, `segment_index`, `display_label` |
+| ответы `/bootstrap`, `/bootstrap-next-window`: `chapters[].chapter` (алиас `chapter_id`) | удалён в шаге 6; `chapters[]` — `chapter_id`, `title`, `segment_index`, `display_label`, `status`, `scene_count` (клиенты список не читают) |
 | строки прогресса с `type: "cover"` на фронтах | строки по `label` |
 | fallback `chapter_id ?? chapter`, обход глав в `sceneRefs()` | `playback_order[]` |
 | `GET /api/v1/chunk/:id`, `/chunk/:id/audio`, `/image`, `/video`, `/storyboard` (android `BackendApi.kt:15–39`) | **удалены** (шаг 4c, записей-чанков в Redis нет): очередь — `/playback-queue`, медиа — scene-маршруты, сторибоард — scene-маршрут |

@@ -4,6 +4,27 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-09
+
+### VBook v5, шаг 6 — промпты, примеры, остатки v4 (ветка `animastor-backend` `feat/vbook-v5`; `architecture/VBOOK_FORMAT_V5.md` §10.6, `05-frontend/VBOOK_V5_API.md` §6, `architecture/BOOTSTRAP_IDEMPOTENCY.md`)
+
+- Модель больше не учат формату v4. `ai/rules/scenes.md`: обложку, титулы частей и глав, эпиграфы частей строит
+  система, модель возвращает только сцены текста (без сцен-титулов, сцен-обложек, юнитов типографики);
+  `video_action_reconciliation.md` — без «typography / title card». `ai/examples/**` — книга VBook 5 (обложка и
+  титулы — страницы), смысл `behaviour-rules.json` сохранён.
+- Ассистент (`@animastor/assistant` 0.6.0): промпт режима Edit по v5 — главы только настоящие, путь сцены без
+  сдвига на обложку/титул, страницы только `/pages/<page_id>/<поле>`, подписи серверные, `display_label` /
+  `playback_order` не патчатся. В контекст добавлена **карта книги** (подпись → путь каждого элемента порядка
+  воспроизведения). Путь страницы по месту хранения (`/book/cover/…`, `/chapters/<i>/title_page/…`) читается как
+  `/pages/<page_id>/<поле>` (те же поля, пересборка промпта) — так писала настоящая модель в самопроверке; вся
+  страница или несуществующая по такому пути — отказ с подсказкой пути по id.
+- Контракт очереди (`VBOOK_V5_API.md` §4): в корне нет `windows_done` (пример был снят с мока теста); фактические
+  поля окна — `total_scenes`, `started_scenes`, `ready_scenes`, `next_idx`.
+- Ответы `/bootstrap` и `/bootstrap-next-window`: алиас `chapters[].chapter` удалён, главы — в наборе полей
+  `GET /book` (клиенты список не читают).
+- Служебный скрипт `backend/scripts/delete-book.cjs` (`--dry-run` / `--yes`): тот же каскад удаления, что у
+  `DELETE /book/:id`, для названных книг — для книг VBook 4, которые v5 не открывает.
+
 ## 2026-12-08
 
 ### VBook v5, шаг 5 — web на контракте v5 (ветка `animastor-web` `feat/vbook-v5`, не влита; `05-frontend/VBOOK_V5_API.md` §7, `architecture/ANDROID_WEB_PARITY.md` «VBook 5 — шаг 5 (web) → шаг 6 (Android)», `05-frontend/PLAYER_STATE.md` «VBook 5: очередь с сервера»)

@@ -46,11 +46,10 @@
 | `trigger-next-window` при занятом lock'е | `200 { triggered: false, queued: true, reason: 'bootstrap_in_progress' }`, фоновый прогон не запускается |
 | `window-generator`, lock занят | сессия окна возвращается в `queued` (не `failed`) |
 
-`chapters[]` ответа `/bootstrap`: поле `chapter_id` — каноническое; поле `chapter`
-оставлено для старых клиентов и теперь равно `chapter_id` (раньше было `undefined`:
-код читал несуществующее `result.chapter.chapter`, отсюда `*_undefined_*` в именах чанков
-и placeholder-аудио). Клиенты: web тело ответа не читает; в Android модель
-`BootstrapResponse.chapters[].chapter_id` (результат вызова в UI не используется).
+`chapters[]` ответов `/bootstrap` и `/bootstrap-next-window` (VBook 5, шаг 6): набор полей главы `GET /book` —
+`chapter_id`, `title`, `segment_index`, `display_label`, плюс `status`, `scene_count`. Алиас `chapter` (равный
+`chapter_id`) удалён в шаге 6: web тело ответа не читает, Android `BootstrapResponse.chapters` удалил в шаге 5b
+(`dfcef0a`). Полей v4 `chapter_title` / `chapter_index` в ответах нет (тест `bootstrap-idempotency`).
 
 ### Глава по `chapter_index` (`@animastor/vbook-runtime` 0.6.0)
 

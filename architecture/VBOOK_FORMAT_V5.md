@@ -1,6 +1,6 @@
 # VBook v5 — страницы, настоящие главы и сцены (ADR)
 
-Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); шаг 3 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.2); шаг 4 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.3, доделан в 4b — §10.4); 5–7 не начаты. Контракт для фронтов — [`05-frontend/VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md).**
+Статус: **решение принято 2026-12-06; шаг 0 сделан; шаг 1 влит в `main` backend 2026-12-07 (отдельный релиз); шаг 2 — сделан на ветке `feat/vbook-v5` (2026-12-07, не влит: шаги 2–5 — один релиз, §10.1); шаг 3 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.2); шаг 4 — сделан на ветке `feat/vbook-v5` (2026-12-07, §10.3, доделан в 4b — §10.4, 4c — §10.5); шаг 5 — web и android на ветках `feat/vbook-v5` (2026-12-08); шаг 6 — промпты и примеры (2026-12-09, §10.6); релиз шагов 2–6 — общий (backend + web + APK 0.4.0); шаг 7 — перегенерация книг после релиза. Контракт для фронтов — [`05-frontend/VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md).**
 Основа: разведка `reports/2026-12-06/cover-typography-recon.md` (HEAD: backend 963b606, web ff16de3, android ee45f04,
 docs 2f1eed1). Решения владельца — §1. Предыдущий формат — [`VBOOK_FORMAT_V4.md`](VBOOK_FORMAT_V4.md).
 
@@ -263,7 +263,7 @@ audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:b
 шаблону (`pages.pagePrompt`); `audio.text` сохраняется как введён (решение 14). Инвалидация — правило §6.4 через
 `book-diff`. Ассистент: пути `/pages/<page_id>/<поле>` (поля `text`, `audio/text`, `audio/voice`, `audio` = null,
 `style`, `image/prompt`, `hold_seconds`; страница не добавляется и не удаляется патчем) — с той же пересборкой
-промпта. Правило про пути в промпте ассистента — шаг 6.
+промпта. Правило про пути в промпте ассистента — шаг 6 (§10.6): промпт v5 и карта книги (подпись → путь).
 
 ## 9. Удаляется
 
@@ -271,8 +271,8 @@ audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:b
 `cancel-worker type:'cover'`, `ai-service.refineDraft` (с `validateAnalysis`). Шаг 4b удалил `GET /chunks`
 (`cover_chunk_id`, `chunk_positions`; ни web, ни android его не читали — замена `GET /playback-queue`) и
 `cover_iu_*` в `assets-state` (android `LayerConfig.kt:92–93` — убрать в шаге 5). Путь lazy-parse удалён в шаге 2.
-Остаётся `ai/examples/**` — шаг 6 (примеры читают `knowledge-base`, `image-utils` и `behaviour-rules`, их перевод на
-v5 меняет то, что видит модель); на фронтах — по списку [`VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md) §6.
+`ai/examples/**` переведены на v5 в шаге 6 (§10.6); на фронтах — по списку [`VBOOK_V5_API.md`](../05-frontend/VBOOK_V5_API.md) §6
+(шаг 5).
 
 `createChapterIntroScene`, `createCoverChapter`/`saveCoverChapter`, миграция `chapter_intro → chapter.intro`, `chapter.intro`, сцена `chapter_intro`, юниты `typography` в сценах и ветки для них (`create.js:766`, `pipeline-steps.js:909`, `segments.js:215`, `video_action_reconciliation.md:40`), F7 в `editor-routes.cjs`, `is_special`/`display_*`, путь lazy-parse целиком (`parse.js`, `txt-importer lazyParse*`, `parse-routes.cjs`, android `lazyParse*`), фолбэки `chapter_id ?? chapter`, `GET /chunks`, `cover_iu_*`, `GET /book/:id/cover`, `cancel-worker type:'cover'`, строки прогресса `type:'cover'` на фронтах, `chapter_intro_style`, `has_prologue`/`has_epilogue`, `ai-service.refineDraft` + `ai/examples/**`, fallback-обход глав в `sceneRefs()` на фронтах.
 
@@ -408,6 +408,27 @@ v5 меняет то, что видит модель); на фронтах — �
 | Redis | чанки, `chunk-store`, `/chunk/:id*` удалены; окно импорта = число элементов `playback_order`; `helpers/book-redis.cjs` |
 | `layer_config` | только PG; `PUT /layer-config` книги без строки `books` → `409 book_not_registered` |
 | Очистка кэша | `DELETE /book/:id/cache`: ещё `gen_*` (`purgeGenV2`) и `animastor:video-book-merge-lock:<book>`; после очистки не готово ничего. Наследные `audio-/video-merge-lock:*` чистит `scripts/purge-legacy-redis.cjs` (архитектурный тест запрещает их имена в коде) |
+
+### 10.6 Шаг 6 — промпты, примеры, остатки v4 (ветка `feat/vbook-v5` backend, 2026-12-09)
+
+Пакет: `@animastor/assistant` **0.6.0** (публикует владелец; до публикации backend берёт его `file:`). Отчёт —
+`reports/2026-12-09/v5-step6.md`.
+
+| Где | Как сделано | Почему |
+|---|---|---|
+| `backend/ai/examples/**` | книга VBook 5: обложка — `book.cover`, титулы — `chapters[].title_page` (собраны `pages.buildCoverPage` / `buildChapterTitlePage`); главы-обложки, сцен `chapter_intro`, юнитов `typography`, `has_prologue`, `chapter_intro_style` нет; `behaviour-rules.json` без изменений. Тест: пример проходит `validateBundleObject` без ошибок и предупреждений | §9 |
+| `ai/rules/scenes.md` | «You return scenes of the text only»: обложку, титулы частей и глав, эпиграфы частей строит система; модель не делает сцен-титулов, сцен-обложек и юнитов типографики | решения 1–2 |
+| `ai/rules/video_action_reconciliation.md` | правило для «typography / title card» удалено | §9 |
+| Ассистент (промпт режима Edit) | `chapters` — только настоящие главы, сцена 0 — первая сцена текста (сдвига нет); страницы — только `/pages/<page_id>/<поле>`, страница не создаётся и не удаляется патчем; подписи — серверные (`label` / `display_label`), сам не нумерует; `display_label` / `playback_order` не патчатся | §5, §8 |
+| Ассистент (контекст) | **карта книги** `buildBookMap`: порядок воспроизведения, подпись сервера и путь каждого элемента (страница — по id, сцена — по настоящему индексу); после JSON книги и вместо списка «Chapter N / Scene N» в компактном контексте | модель видит сырой JSON без подписей; номера по индексу массива неверны рядом с прологом |
+| Ассистент (защита) | путь страницы по месту хранения (`/book/cover/…`, `/book/structure/parts/<i>/title_page/…` и `…/epigraph_page/…`, `/chapters/<i>/title_page/…`) читается как путь по id `/pages/<id>/<поле>` — тот же список полей и пересборка промпта; вся страница или несуществующая страница по такому пути — отказ с подсказкой пути по id | настоящая модель в самопроверке написала `/chapters/1/title_page/audio/text`; отказ был честным, но правка пользователя не делалась |
+| Очередь `/playback-queue` | в контракте (§4 `VBOOK_V5_API.md`) поле `windows_done` заменено фактическими `started_scenes`, `ready_scenes`, `next_idx` | пример был снят с теста, мок которого возвращал выдуманное поле; клиенты его не читают |
+| Ответы bootstrap | алиас `chapters[].chapter` удалён; набор полей главы `GET /book` | §5; клиенты список не читают |
+| `backend/scripts/delete-book.cjs` | каскад удаления книги из командной строки (`--dry-run` по умолчанию, `--yes`): тот же `book-deletion.deleteBook`, что у `DELETE /book/:id`, для названных id | книги VBook 4 v5 не открывает (409), а маршрут требует сессии владельца |
+
+Оставшиеся вхождения терминов v4 (`chapter_title` как `kind` страницы, отказы валидатора, `has_prologue` в выходе
+детектора `ai-analysis`, приём старого имени `chapter_title` в `PATCH …/scene`, очистка старых ключей
+`animastor:chunk*`, аудио-чанки TTS и `chunk_size` окна) — законные или наследные, разбор — отчёт шага 6 §2.
 
 ## 11. Открыто
 

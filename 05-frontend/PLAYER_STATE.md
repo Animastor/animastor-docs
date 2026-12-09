@@ -29,6 +29,29 @@
 - Тесты: `packages/animastor-web-player/test/playbackQueueV5.test.ts`, `playbackPlaceholderFallback.test.ts`
   (страница: удержание / шторы), `mediaCache.test.ts`.
 
+### Подсказка и бейдж «Не сгенерировано» (web 0.2.1, android 0.4.1 (28), 2026-12-09)
+
+Что показывает сцена поверх картинки и строка статуса. Решение — чистая функция web
+`packages/animastor-web-player/src/playOverlay.ts` ↔ android `ui/PlayOverlay.kt`; вход — **только** число
+играемых элементов очереди (`playable` из `GET /playback-queue`) и флаги движка «текущий элемент / юнит не
+сгенерирован» (`missingIuPosition` — переход на элемент вне играемой очереди; `iuMissing` — у юнита нет картинки).
+Своей логики готовности у клиента нет.
+
+| Состояние | Центр сцены | Бейдж «Не сгенерировано» | Строка статуса |
+|---|---|---|---|
+| Книга не открыта | `play_placeholder` | нет | `empty_state` |
+| Книга открыта, **играемых 0** (фаза IDLE) — в т. ч. после перехода из навигатора на несгенерированный элемент | `play_placeholder_no_generation` («Начните генерацию… «Генератор»») | **нет** | `iu_not_generated` — один раз, не текст подсказки |
+| Играемые есть, текущий элемент / юнит не сгенерирован | подсказка фазы (в IDLE `play_generate_hint`, иначе нет) | **вверху сцены**, по центру по горизонтали | текст фазы (`play_ready`, `play_playing`, …) |
+| Играемые есть, всё сгенерировано | как раньше | нет | текст фазы |
+| Ошибка | как выше | как выше | `Error: <сообщение>` |
+
+Разметка: web — `.play-media > .play-placeholder` (по центру) и `.play-media > .play-iu-missing.play-iu-missing--top`
+(`top: 0.75rem`, `left/right: 0`, бейдж по центру строки; стиль — `frontends/app/src/styles/base.css`); статус —
+`.play-meta .play-status` (мобильный) или `.play-console__meta .play-status` (десктоп), на экране один из них.
+Android — `fragment_play.xml`: `placeholderText` (`layout_gravity="center"`), `iuMissingOverlay`
+(`layout_gravity="top|center_horizontal"`, `layout_marginTop="12dp"`), `statusText`.
+Тесты: web `test/playOverlay.test.tsx` (решение + разметка PlayPage, мобильный и десктоп), android `PlayOverlayTest`.
+
 
 ## Problem
 

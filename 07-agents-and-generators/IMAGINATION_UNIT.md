@@ -161,9 +161,11 @@ character rules are dropped, because there are no characters to name.
   name stands for. Keep the two consistent when editing either side.
   - **New:** `resolveVisualStyle()` — fallback chain for visual style,
     with typographic style filtering (`soviet_book_page` only for cover/chapter_intro).
-  - **New:** `inferCharactersFromPrompt()` — **sole method** for determining
-    participants (since July 2026; `unit.participants` removed). Scans `image.prompt`
-    for `character_id` and injects their passports.
+  - Heroes of the frame (2026-12-10, `prompt-builder.js` `resolveFrameParticipants`):
+    the keys of `unit.state` (the heroes present in the IU, `architecture/VBOOK_BEHAVIOUR.md` §3),
+    in `scene.participants` order; without a non-empty `unit.state` — `scene.participants`.
+    Never inferred from the prompt text (`inferCharactersFromPrompt` is no longer used here).
+    Each passport line ends with the hero's state: `unit.state` → `scene.state` → `chapter.state`.
   - **New:** `resolveLocationFromPrompt()` — if scene has no `location`,
     matches prompt text against `bible.locations` via Cyr→Lat transliteration
     and prefix matching (threshold 0.25).

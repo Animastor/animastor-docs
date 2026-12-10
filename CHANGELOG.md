@@ -6,6 +6,21 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-10
 
+### Промпт картинки: герои кадра, а не сцены; `unit.state` в промпте (backend `3ed349b`, выкачено 2026-12-10: `deploy-3ed349b`, `sha256:cedfd45a…8e01`)
+
+- Прод-дефект из спайка `reports/2026-12-10/image-refs-spike.md` §3, §5 п.4. `buildCharacters` брал паспорта всех
+  `scene.participants`: в кадр «Юра один» попадал паспорт Светланы, отсюда химеры и лишние люди.
+- Решение: герои кадра = ключи `unit.state` (визуальный шаг пишет их для героев, присутствующих в IU). Без них —
+  `scene.participants`, как раньше. По тексту промпта не угадываем. Эмоция героя: `unit.state` → `scene.state` →
+  `chapter.state`.
+- Инвалидация: промпт меняется → `part_hash` кадра новый → кадр и видео сцены устаревают (v2). Dirty grammar
+  `@animastor/generation` **0.3.1** (опубликован 2026-12-10, backend `^0.3.1`): `unit.state` → image + video,
+  без audio; `scene.resolved_looks` включает героев из `unit.state`.
+- Мелочь: у строки паспорта убирается конечная пунктуация — `…leather shoes., thoughtful` → `…leather shoes, thoughtful`
+  (и перед следующим героем).
+- Фронты не меняются: паритет не затронут. Отчёты: `reports/2026-12-10/image-unit-participants.md`, `…-release.md`.
+- Документы: `architecture/VBOOK_BEHAVIOUR.md` §3, §5, §6; `07-agents-and-generators/IMAGINATION_UNIT.md`.
+
 ### Плеер: черновой просмотр несгенерированного, без mp3-заглушек (VBook 5, решения 21 (поправка) и 23; ветки `feat/player-preview` backend, web, android)
 
 - **Решение 21, поправка:** «готово» и «можно показать» — разные вещи. Готовность для прогресса, экспорта, склейки,

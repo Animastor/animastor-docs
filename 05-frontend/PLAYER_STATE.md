@@ -12,7 +12,8 @@
 - **Источник очереди — только `GET /book/:id/playback-queue`.** Хост (генератор, открытие / импорт книги)
   испускает `playbackPrepared {bookId, buildId, softRefresh?}` — без списка сцен и без картинки обложки; плеер
   сам читает очередь (`playbackStore.loadQueue`). В очередь плеера попадают только элементы `playable: true`
-  (`models.queueRefs`); остальные пропускаются — тишины-заглушки нет.
+  (`models.queueRefs`); остальные пропускаются — тишины-заглушки нет. **С web 0.3.0 / android 0.5.0** — элементы
+  с `mode` `ready` или `preview` (см. «Черновой просмотр» ниже).
 - **Элемент = сцена или страница.** Сцена: аудио, сторибоард, видео — по URL элемента (с `?v=`); картинки
   юнитов — `image.url` сторибоарда при `state: ready`, иначе «картинки нет». Страница: одна картинка на
   `duration_sec` (её аудио, если есть); `image: null` → шторы поверх (`pageCurtains`). `GET …/status` плеер не
@@ -51,6 +52,39 @@
 Android — `fragment_play.xml`: `placeholderText` (`layout_gravity="center"`), `iuMissingOverlay`
 (`layout_gravity="top|center_horizontal"`, `layout_marginTop="12dp"`), `statusText`.
 Тесты: web `test/playOverlay.test.tsx` (решение + разметка PlayPage, мобильный и десктоп), android `PlayOverlayTest`.
+
+С 10.12 (web 0.3.0, android 0.5.0) вход — число **показываемых** элементов (`ready` + `preview`, а не `playable`):
+строка «играемых 0» таблицы выше значит «нет ни ready, ни preview». Сразу после разбора книги все элементы —
+черновики, подсказки «Начните генерацию…» нет — книга играется черновиком.
+
+### Черновой просмотр (web 0.3.0, android 0.5.0 (29), 2026-12-10)
+
+Решения 21 (поправка 10.12) и 23 — `architecture/VBOOK_FORMAT_V5.md`; поля — `VBOOK_V5_API.md` §4.1
+(`mode`, `preview_duration_sec`, `preview_text`, счётчик `preview`). Паритет — `architecture/ANDROID_WEB_PARITY.md`,
+решение 2026-12-10.
+
+- **Очередь.** `queueRefs` берёт элементы с `mode` `ready` или `preview`; `none` пропускается. Ответ сервера без
+  `mode` (до `@animastor/player` 0.4.0) — по `playable`. У элемента флаг `preview` (web `SceneRef.preview`,
+  android `SceneRef.preview`); длительность черновика — `preview_duration_sec`. Черновик **не запрашивает** аудио и
+  видео, даже если сервер прислал URL.
+- **Сцена-черновик** — тихий путь (web `playbackStore.handleSilentChunk`, android `PlayFragment.handleSilentChunk`):
+  юниты сторибоарда по очереди на их `duration_ms` (пропорционально тексту — та же оценка, что у сервера; сумма ≈
+  `preview_duration_sec`), субтитры юнита, картинка юнита или бейдж «Не сгенерировано» на юните без картинки;
+  после последнего юнита — следующий элемент. Пауза останавливает таймер.
+- **Страница-черновик** — шторы и `preview_text` крупно по центру на `preview_duration_sec` (не субтитр: web
+  `pageText` → `.play-page-text`, android `pageText` в `fragment_play.xml`), затем следующий элемент.
+- **Метка «Черновик»** (`play_draft`) — мелко сверху слева (web `.play-draft`, android `draftLabel`), пока текущий
+  элемент — черновик и фаза не IDLE (`playOverlay(...).draft`). Не закрывает субтитры (низ) и бейдж (верх по центру).
+- **Позиция, перемотка.** На тихом элементе таймлайн — юниты по их `duration_ms`: внешний переход на юнит (по
+  `unit_id`) начинает с него, позиционированно и на паузе (как у аудио); восстановленная позиция (мс) → юнит
+  `silentUnitAt`; сохраняемая позиция тихого элемента — начало текущего юнита (`silentUnitStartMs`). Пара
+  `chapterId` / `sceneId` и индекс — как раньше. У web-плеера нет полосы перемотки по времени (только полоса
+  загрузки) — шаг перемотки на черновике тот же, что на готовой сцене: юнит.
+- **Не меняется:** навигатор и генератор (готовность — `playable` / `state`), прогресс, экспорт, склейка книги,
+  «Сохранить видео».
+- Тесты: web `test/playbackPreview.test.ts` (очередь ready/preview/none, сцена — таймер, субтитры, переход;
+  страница; книга сразу после разбора; пауза; позиция), `test/playOverlay.test.tsx`; android `PlayerPreviewTest`,
+  `PlayOverlayTest`.
 
 
 ## Problem

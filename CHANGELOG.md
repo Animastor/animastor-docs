@@ -4,6 +4,29 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-10
+
+### Плеер: черновой просмотр несгенерированного, без mp3-заглушек (VBook 5, решения 21 (поправка) и 23; ветки `feat/player-preview` backend, web, android)
+
+- **Решение 21, поправка:** «готово» и «можно показать» — разные вещи. Готовность для прогресса, экспорта, склейки,
+  «Сохранить видео», навигатора и генератора — без изменений. Плеер показывает несгенерированное черновиком: сцена —
+  тишина на таймере, субтитры и кадры сторибоарда, «Не сгенерировано» на юните без картинки; страница — её текст
+  поверх штор. Метка «Черновик»; подсказка «Начните генерацию…» — только когда нет ни готового, ни черновика.
+- **Решение 23:** mp3-заглушек тишины больше нет — импорт, bootstrap TXT и окна генерации их не создают; удалены
+  `placeholder-audio.js`, `audio/silence.js`, запись маркера, состояние готовности `placeholder`,
+  `assets-state.audio_placeholder`. Оценка длительности по тексту — `services/text-duration.js` (сцена без текста →
+  0, раньше 5 с). Синтетические строки `stale` с `build_id NULL` не создаются без строк своего build. Старые
+  заглушки читаются как `stale` (`legacy_placeholder`); чистка прода — `scripts/purge-legacy-placeholders.cjs`
+  (dry-run / `--yes`, запускает владелец).
+- `GET /playback-queue` (`@animastor/player` **0.4.0**): у элемента `mode` (`ready | preview | none`),
+  `preview_duration_sec`, у страницы `preview_text`; в корне счётчик `preview`. `playable`, `total` — без изменений.
+- Удаление книги: `animastor:vbook-scene-idx:<book_id>` в каскаде Redis (`book-redis.bookKeyPatterns`,
+  проверка `scripts/delete-book.cjs`).
+- Web `@animastor/web-player` **0.3.0**, android **0.5.0 (29)** — одинаково (`ANDROID_WEB_PARITY.md`, решение
+  2026-12-10).
+- Документы: `architecture/VBOOK_FORMAT_V5.md` §1 (решения 20, 21, 23), §5.1, §10.7; `05-frontend/VBOOK_V5_API.md`
+  §1, §4.1, §4.3, §4.5; `05-frontend/PLAYER_STATE.md` «Черновой просмотр»; `architecture/ANDROID_WEB_PARITY.md`.
+
 ## 2026-12-09
 
 ### Плеер: «Не сгенерировано» не перекрывает подсказку «Генератор» (web `@animastor/web-player` 0.2.1 `a37451e`, android 0.4.1 (28) `b0a658b`; `05-frontend/PLAYER_STATE.md` «Подсказка и бейдж «Не сгенерировано»», `architecture/ANDROID_WEB_PARITY.md`)

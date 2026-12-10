@@ -21,9 +21,10 @@
   Слова из самой книги («ЧАСТЬ ПЕРВАЯ», «Пролог») остаются как в книге (решение 19).
 - Страница в генерации и медиа — пара `chapter_id = "_pages"`, `scene_id = page_id` (`pg-xxxxxxxx`). Все
   scene-маршруты медиа работают для страниц с этой парой.
-- **Готовность одна** (шаг 4c, решение 20): состояние слоя — `ready | stale | pending | missing | placeholder | none`;
+- **Готовность одна** (шаг 4c, решение 20): состояние слоя — `ready | stale | pending | missing | none`;
   одно и то же в `/playback-queue`, `/status`, `/assets-state`, сторибоарде и прогрессе. Фронт готовность сам не
-  выводит (по наличию файла, по Redis, по `gen_jobs`). `placeholder` (тишина-заглушка) — **не** готово.
+  выводит (по наличию файла, по Redis, по `gen_jobs`). Состояния `placeholder` нет (решение 23, 10.12): mp3-заглушек
+  тишины больше нет; файл-заглушка старой сборки — `stale` (`legacy_placeholder`).
 - **Медиа — по URL с версией** (`?v=<версия содержимого>`): новая версия ⇒ новый URL ⇒ кэш клиента (Cache API,
   диск android) ключуется URL, а не `build_id + chapter:scene:unit`. Сервер отдаёт файлы с `ETag` и
   `Cache-Control`; `If-None-Match` → `304`.
@@ -220,9 +221,10 @@
 
 ### 4.1 Очередь — `GET /api/v1/book/:bookId/playback-queue`
 
-**Единственный источник очереди плеера** (решение 21). Один элемент на элемент `playback_order`, в том же порядке;
-плеер играет элементы с `playable: true` и **пропускает** остальные (они остаются в ответе — для навигатора и
-подписей).
+**Единственный источник очереди плеера** (решение 21). Один элемент на элемент `playback_order`, в том же порядке.
+С поправкой 10.12 (`@animastor/player` 0.4.0) плеер показывает элементы с `mode` `ready` (играет медиа) и `preview`
+(черновик) и **пропускает** `mode: none`; `playable` — готовность для навигатора, генератора и подписей — не
+изменилась. Клиент без поддержки `mode` играет по `playable`, как раньше.
 
 | Поле | Сцена | Страница |
 |---|---|---|
@@ -234,13 +236,19 @@
 | `scene_id`, `storyboard` (URL с `?v=`), `video` (`{url, version}` или `null`) | да | — |
 | `page_id`, `page_kind`, `has_audio`, `hold_seconds` | — | да |
 | `image` | — | URL картинки с `?v=`, если готова; иначе **`null`** |
+| `mode` (0.4.0) | `ready` ⇔ `playable`; иначе `preview`, если оценка длительности по тексту > 0; иначе `none` | `ready` ⇔ `playable`; иначе `preview`, если `page.text` не пуст; иначе `none` |
+| `preview_duration_sec` (0.4.0) | при `preview` — оценка по тексту сцены (`readiness.estimate()`, та же, что у пропорционального сторибоарда); иначе `null` | при `preview` — max(оценка чтения `page.text`, `hold_seconds`); иначе `null` |
+| `preview_text` (0.4.0) | — (текстов сцен в очереди нет — они в сторибоарде) | при `preview` — `page.text` (текст картинки, дословно); иначе `null` |
 
-Корень: `book_id`, `build_id`, `total`, **`playable`** (сколько элементов играется), `items`, **`background.image`** —
+Корень: `book_id`, `build_id`, `total`, **`playable`** (сколько элементов готово), **`preview`** (0.4.0, сколько
+элементов в `mode: preview`), `items`, **`background.image`** —
 картинка обложки (с `?v=`) или `null` (шторы, решение 15), поля окна импорта из Redis (`total_scenes` — число элементов порядка воспроизведения, `started_scenes`,
 `ready_scenes` — всегда 0, `next_idx`). Поля `windows_done` нет (до шага 6 оно ошибочно стояло в примере).
 `chunk_id` удалён (шаг 4c). Пример — фикстура шага 2 с готовыми: обложкой (аудио и картинка), сценой 1 пролога,
 страницей части (только аудио), эпиграфом (только картинка → держится 8 с = его `hold_seconds`); сцена 2 пролога —
-`stale` (текст изменён после приёма), сцена 1 предисловия — `placeholder`. Версии в примере — заглушки фикстуры.
+`stale` (текст изменён после приёма), сцена 1 предисловия — `pending`. Версии в примере — заглушки фикстуры.
+Пример ниже — до 0.4.0 (без `mode` / `preview_*`); в 0.4.0 у каждого элемента ещё `mode`, `preview_duration_sec`,
+у страницы `preview_text`, в корне `preview` — см. пример черновиков после него.
 
 ```json
 {
@@ -343,7 +351,7 @@
       "gen_chapter_id": "ch-897b5ae8",
       "gen_scene_id": "sc-2871c438",
       "state": {
-        "audio": "placeholder",
+        "audio": "pending",
         "image": "pending",
         "video": "pending"
       },
@@ -413,8 +421,35 @@
 }
 ```
 
+Пример 0.4.0 — книга сразу после разбора TXT (ничего не сгенерировано; фрагмент):
+
+```json
+{
+  "total": 3, "playable": 0, "preview": 3,
+  "items": [
+    { "index": 0, "kind": "page", "page_kind": "cover", "gen_chapter_id": "_pages", "gen_scene_id": "pg-6e8b0d9d",
+      "state": {"audio": "pending", "image": "pending", "video": "none"}, "audio": null, "image": null,
+      "hold_seconds": 5, "playable": false, "duration_sec": null,
+      "mode": "preview", "preview_duration_sec": 5, "preview_text": "Повесть\n\nИван Петров" },
+    { "index": 1, "kind": "scene", "gen_chapter_id": "ch-c5dfdad3", "gen_scene_id": "sc-aa8c6366",
+      "state": {"audio": "pending", "image": "pending", "video": "pending"}, "audio": null,
+      "storyboard": "/api/v1/scene/{book}/ch-c5dfdad3/sc-aa8c6366/storyboard?v=0.0", "video": null,
+      "playable": false, "duration_sec": null, "mode": "preview", "preview_duration_sec": 21.4 },
+    { "index": 2, "kind": "page", "page_kind": "epigraph", "gen_chapter_id": "_pages", "gen_scene_id": "pg-1de8f658",
+      "state": {"audio": "none", "image": "pending", "video": "none"}, "audio": null, "image": null,
+      "hold_seconds": 5, "playable": false, "duration_sec": null,
+      "mode": "none", "preview_duration_sec": null, "preview_text": null }
+  ]
+}
+```
+
+Черновик (`mode: preview`): сцена — тишина на таймере клиента по юнитам сторибоарда (их `duration_ms`
+пропорциональны тексту, сумма ≈ `preview_duration_sec`), субтитры и кадры сторибоарда, «Не сгенерировано» на юните
+без картинки; страница — `preview_text` крупно поверх штор на `preview_duration_sec`. Аудио черновика не
+запрашивается. Метка «Черновик», поведение — `05-frontend/PLAYER_STATE.md` «Черновой просмотр».
+
 Страница играет **одной картинкой на всю длительность** со своим аудио; без готовой картинки — шторы. Переход к
-следующему играемому элементу — по окончании `duration_sec`. Когда сгенерируется новое, очередь запрашивается
+следующему элементу — по окончании `duration_sec` (черновик — `preview_duration_sec`). Когда сгенерируется новое, очередь запрашивается
 снова (после события прогресса или по таймеру); URL с новой версией — новый файл.
 
 ### 4.2 Медиа
@@ -428,7 +463,7 @@
 
 ### 4.3 `GET /api/v1/scene/:bookId/:chapterId/:sceneId/status`
 
-`audio_ready` / `image_ready` / `video_ready` — `true` только при `ready` (placeholder — `false`); новые
+`audio_ready` / `image_ready` / `video_ready` — `true` только при `ready`; новые
 `state {audio, image, video}` и `version {audio, image, video}`.
 
 ### 4.4 Сторибоард — `GET /api/v1/scene/:bookId/:chapterId/:sceneId/storyboard`
@@ -441,8 +476,9 @@ GET ничего не пишет. `/timings` — те же правила.
 ### 4.5 `GET /api/v1/book/:bookId/assets-state`
 
 Счётчики — по готовности над `playback_order` (скоупы `book` / `chapter` / `scene`, страницы включены).
-`audio_ready` и т. п. — число `ready`; новые `total`, `audio_placeholder`, `states {audio|image|video: {ready, stale,
-pending, missing, placeholder, none}}`, `scenes {…}`, `pages {…}`. Удалены `total_chunks`, `audio_ready_real`,
+`audio_ready` и т. п. — число `ready`; новые `total`, `states {audio|image|video: {ready, stale,
+pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и `states.*.placeholder` удалены
+(решение 23, `@animastor/player` 0.4.0; клиент читает отсутствие как 0). Удалены `total_chunks`, `audio_ready_real`,
 `scope_audio_ready_real`, `cover_iu_total` / `cover_iu_ready`.
 
 ## 5. Прогресс генерации (`GET /generate/progress`, `/generate/stream`)

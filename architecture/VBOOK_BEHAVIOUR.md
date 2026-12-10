@@ -98,7 +98,7 @@
 - Возвращается шагом `visuals` в том же ответе, что `image`/`video` (`stepCreateVisuals`, `pipeline-steps.js`). Новых вызовов нет.
 - Валидация хостом (`sanitizeUnitState`): неизвестный `character_id` или эмоция вне словаря — запись отбрасывается; регистр/пробелы нормализуются. Пустой `state` допустим и в IU не пишется.
 - `state` — отдельное поле: правило запрещает модели вписывать эмоцию в `image.prompt`/`video.action` из-за него; `IMAGE_PROMPT_MAX_CHARS` и формат промптов не меняются.
-- **Герои кадра** (с 2026-12-10, ветка `fix/image-unit-participants`, не выкачено): ключи `unit.state` — единственный
+- **Герои кадра** (с 2026-12-10, backend `3ed349b`): ключи `unit.state` — единственный
   структурный список героев IU в VBook 5 (`unit.participants` нет). Сборщик промпта картинки (`prompt-builder`
   `resolveFrameParticipants`) берёт паспорта **только героев из `unit.state`**: в порядке `scene.participants`, герой
   вне списка сцены — после них. Пустой или отсутствующий `state` → `scene.participants`, как раньше: старые книги,

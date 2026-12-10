@@ -6,6 +6,19 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-10
 
+### Промпт картинки: герои кадра, а не сцены; `unit.state` в промпте (ветки `fix/image-unit-participants` backend и docs, `fix/generation-unit-state-dirty` backend; не выкачено)
+
+- Прод-дефект из спайка `reports/2026-12-10/image-refs-spike.md` §3, §5 п.4. `buildCharacters` брал паспорта всех
+  `scene.participants`: в кадр «Юра один» попадал паспорт Светланы, отсюда химеры и лишние люди.
+- Решение: герои кадра = ключи `unit.state` (визуальный шаг пишет их для героев, присутствующих в IU). Без них —
+  `scene.participants`, как раньше. По тексту промпта не угадываем. Эмоция героя: `unit.state` → `scene.state` →
+  `chapter.state`.
+- Инвалидация: промпт меняется → `part_hash` кадра новый → кадр и видео сцены устаревают (v2). Dirty grammar
+  `@animastor/generation` **0.3.1** (не опубликован): `unit.state` → image + video; `scene.resolved_looks` включает
+  героев из `unit.state`.
+- Фронты не меняются: паритет не затронут.
+- Документы: `architecture/VBOOK_BEHAVIOUR.md` §3, §5, §6; `07-agents-and-generators/IMAGINATION_UNIT.md`.
+
 ### Плеер: черновой просмотр несгенерированного, без mp3-заглушек (VBook 5, решения 21 (поправка) и 23; ветки `feat/player-preview` backend, web, android)
 
 - **Решение 21, поправка:** «готово» и «можно показать» — разные вещи. Готовность для прогресса, экспорта, склейки,

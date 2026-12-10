@@ -98,6 +98,12 @@
 - Возвращается шагом `visuals` в том же ответе, что `image`/`video` (`stepCreateVisuals`, `pipeline-steps.js`). Новых вызовов нет.
 - Валидация хостом (`sanitizeUnitState`): неизвестный `character_id` или эмоция вне словаря — запись отбрасывается; регистр/пробелы нормализуются. Пустой `state` допустим и в IU не пишется.
 - `state` — отдельное поле: правило запрещает модели вписывать эмоцию в `image.prompt`/`video.action` из-за него; `IMAGE_PROMPT_MAX_CHARS` и формат промптов не меняются.
+- **Герои кадра** (с 2026-12-10, ветка `fix/image-unit-participants`, не выкачено): ключи `unit.state` — единственный
+  структурный список героев IU в VBook 5 (`unit.participants` нет). Сборщик промпта картинки (`prompt-builder`
+  `resolveFrameParticipants`) берёт паспорта **только героев из `unit.state`**: в порядке `scene.participants`, герой
+  вне списка сцены — после них. Пустой или отсутствующий `state` → `scene.participants`, как раньше: старые книги,
+  fallback шага visuals и кадр без героев на диске неразличимы. По тексту промпта герои не угадываются. Эмоция
+  героя в строке паспорта — `unit.state` → `scene.state` → `chapter.state`.
 
 ## 4. Матчер (`backend/src/services/agent/behaviour-matcher.js`)
 
@@ -123,7 +129,7 @@
 - Нет эффективных правил → шаг ничего не делает (id не назначаются, IU не меняются). Ошибка хука окно не валит.
 - Матчеру нужен `unit.id` (seed), поэтому хук назначает IU окончательные id (`iu-<hex>`) до матчинга; `lazy-book/create.js` сохраняет заранее назначенный id и переносит `state`, `behaviour`, `behaviour_locked`.
 - **Видео**: `video-workflows.js` `buildVideoPrompt` — после действия (и строки «speaking with lip movement») к строке сториборда добавляется `. <character_id> <action>[; …]`. `video.action` в JSON не меняется; без `behaviour` (или с пустым массивом) промпт байт-в-байт прежний.
-- **Картинки** (`prompt-builder`) не затрагиваются.
+- **Картинки** (`prompt-builder`): `behaviour` не используется; `unit.state` задаёт героев кадра и их эмоцию (§3).
 
 ### Пример (фикстура отчёта `reports/2026-11-10/behaviour-p0-fix.md`, дефолтные правила, `book_id = ba_example`)
 
@@ -140,7 +146,7 @@ state  iu-0000e001 {boris_volkov: proud}  → behaviour [boris_volkov.praised]
 | Поле IU | Слои dirty | Почему |
 |---|---|---|
 | `unit.behaviour` | **video** | фразы уходят только в видео-сториборд |
-| `unit.state` | — | вход матчера, на GPU не уходит |
+| `unit.state` | **image + video** | герои кадра и их эмоция уходят в промпт картинки (§3). В `@animastor/generation` **0.3.1** (не опубликован); пока бэкенд на 0.3.0 — «ни один слой», а изменение ловит `part_hash` v2 |
 | `unit.behaviour_locked` | — | вход матчера |
 | иное неизвестное поле | audio + image + video | catch-all сохранён |
 

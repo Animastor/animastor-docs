@@ -6,6 +6,19 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-11
 
+### Референсы изображений: этап 0 подготовлен (`architecture/IMAGE_REFERENCES.md` §9.1)
+
+- Ветки `feat/image-refs-stage0` (в main не влиты, ждут мини-прогона на ноде):
+  - animastor-worker `30fa9db` — узел `animastor-image-ref` 0.1.0 (VLM-судья, PNG `tEXt`);
+  - animastor-backend `547f105` — манифест установки `image/qwen-image-edit`, `status: internal`;
+  - animastor-gpu-hub `b66cc74` — перезакрепление артефактов на эти ветки.
+- Канонические workflow Edit и их `baseline_sha256` перенесены на этап 2. Загрузчик требует коннектор на каждый
+  workflow, без него backend не стартует.
+- Энкодер на image-ноде по размеру совпадает с файлом Mungert q8_0, а не ggml-org из манифеста. sha256 проверяет
+  мини-прогон.
+- Архив мини-прогона: `reports/2026-12-11/image-refs-stage0/image-refs-stage0.zip`. Состав: портрет Edit quality
+  против 2512, 2 seed на Q1–Q3, судья обоими бэкендами.
+
 ### Референсы изображений: решения владельца по вопросам ADR (`architecture/IMAGE_REFERENCES.md` §0.1, Р8–Р16)
 
 - Подтверждены трактовки проекта: seed — от id кадра и номера явной перегенерации, повтор при сбое seed не меняет,

@@ -530,6 +530,8 @@ ref)`, `listVoiceIds`, `voiceDesignDescription`, `cleanVoiceDescription`. Зад
 `sha256` обязателен; `kind` — `portrait` | `full_body` | `other`; `source` — `generated` | `uploaded`; `locked`.
 Портрет карточки — первый элемент с `kind: "portrait"`, иначе первый элемент. В генерацию картинок `image_refs` пока
 не идут; v4 фиксирует только место хранения.
+Использование в генерации (профиль книги `reference`, автосоздание портретов, `look.image_ref`) — решено, не
+реализовано: [`IMAGE_REFERENCES.md`](IMAGE_REFERENCES.md) (Accepted 10.12.2026).
 
 ---
 

@@ -146,7 +146,7 @@ state  iu-0000e001 {boris_volkov: proud}  → behaviour [boris_volkov.praised]
 | Поле IU | Слои dirty | Почему |
 |---|---|---|
 | `unit.behaviour` | **video** | фразы уходят только в видео-сториборд |
-| `unit.state` | **image + video** | герои кадра и их эмоция уходят в промпт картинки (§3). В `@animastor/generation` **0.3.1** (не опубликован); пока бэкенд на 0.3.0 — «ни один слой», а изменение ловит `part_hash` v2 |
+| `unit.state` | **image + video** | герои кадра и их эмоция уходят в промпт картинки (§3); `@animastor/generation` ≥ 0.3.1. Независимо от этого кадр устаревает по `part_hash` v2 |
 | `unit.behaviour_locked` | — | вход матчера |
 | иное неизвестное поле | audio + image + video | catch-all сохранён |
 

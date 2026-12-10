@@ -14,8 +14,10 @@ All notable changes to Animastor are documented here.
   `scene.participants`, как раньше. По тексту промпта не угадываем. Эмоция героя: `unit.state` → `scene.state` →
   `chapter.state`.
 - Инвалидация: промпт меняется → `part_hash` кадра новый → кадр и видео сцены устаревают (v2). Dirty grammar
-  `@animastor/generation` **0.3.1** (не опубликован): `unit.state` → image + video; `scene.resolved_looks` включает
-  героев из `unit.state`.
+  `@animastor/generation` **0.3.1** (опубликован 2026-12-10, backend `^0.3.1`): `unit.state` → image + video,
+  без audio; `scene.resolved_looks` включает героев из `unit.state`.
+- Мелочь: у строки паспорта убирается конечная пунктуация — `…leather shoes., thoughtful` → `…leather shoes, thoughtful`
+  (и перед следующим героем).
 - Фронты не меняются: паритет не затронут.
 - Документы: `architecture/VBOOK_BEHAVIOUR.md` §3, §5, §6; `07-agents-and-generators/IMAGINATION_UNIT.md`.
 

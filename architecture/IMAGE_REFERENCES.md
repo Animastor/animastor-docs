@@ -2,7 +2,8 @@
 
 Статус: **Accepted** — решения владельца Р1–Р7 от 10.12.2026 и Р8–Р19 от 11.12.2026 (§0; Р4 и Р16 переписаны
 11.12.2026 по итогам мини-прогона). Реализация: **этап 0 сделан** (§9.1–§9.3), ветки `feat/image-refs-stage0` влиты в
-main 11.12.2026; выкатка gpu-hub и установка узла на image-ноды — отдельно с владельцем. Этапы 1–4 не начаты. §10
+main 11.12.2026; выкатка gpu-hub и установка узла на image-ноды — отдельно с владельцем. **Этап 1 сделан** в ветках
+`feat/image-refs-stage1` (backend, docs; §9.4), не влит и не выкачен: пакеты публикует владелец. Этапы 2–4 не начаты. §10
 закрыт. Нормативно: **§0**. §1–§8 — проект, который раскрывает §0. Где проект расходится с §0,
 действует §0. Где проект что-то уточняет сверх решений владельца, это помечено **(проект)**: такое уточнение можно
 менять при реализации, записав изменение в этот документ и в CHANGELOG.
@@ -385,7 +386,7 @@ build_<book_id>/refs/images/<hero>/
 Кадры без `image_profile` считаются `passport`. Это закрывает пробел из разведки: сейчас по кадру нельзя понять,
 каким профилем и моделью он сделан.
 
-### 6.4 API (маршруты, которые уже описаны в `HERO_CARD.md` §6 и пока отвечают 404)
+### 6.4 API (этап 1 — сделано, §9.4; контракт карточки — `HERO_CARD.md` §6)
 
 | Маршрут | Что |
 |---|---|
@@ -398,6 +399,11 @@ build_<book_id>/refs/images/<hero>/
 | `GET …/heroes/:heroId/image-refs/affected` | готовые кадры и видео с этим героем, у которых `part_hash` ≠ текущему (§7) |
 
 Ассистенту запись `image_ref` запрещена, как запись `voice.reference`. Его путь — правка `appearance`.
+
+Сверх таблицы (этап 1) хост отвечает на маршруты списка `image_refs[]`, которые уже вызывают web и Android:
+`POST …/image-refs` (multipart `file`, `kind`), `PATCH …/image-refs/:index` `{fields}`, `DELETE …/image-refs/:index`,
+`GET …/image-refs/:index/file` и `GET …/looks/:lookId/image`. `/affected` — этап 2 (без профиля `reference` кадры от
+портрета не зависят).
 
 ---
 
@@ -550,6 +556,79 @@ seed сейчас там). Оценка gpu-hub больше не упирает
 Детекция — 10–30 мс на картинку. Haar (OpenCV) на тех же портретах ошибается: на EP-svetlana-3 лица не находит, на
 EP-yura-2 находит два; поэтому выбран YuNet. Искажённые портреты Edit (EP-yura-2, EP-svetlana-1) проходят как
 `approved` — по Р17 качество смотрит человек.
+
+### 9.4 Этап 1: что сделано (11.12.2026, ветки `feat/image-refs-stage1`, не влиты)
+
+animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
+
+**Пакеты** (не опубликованы; backend до публикации подключает их как `file:../packages/…`):
+
+- `@animastor/orchestration` **2.2.0** — kind `image_reference` (executor `gpu:image`, слой `image`, NON_SCENE,
+  таймаут 15 мин, проверка PNG), миграция `007-image-reference` (CHECK-ограничения `gen_jobs` / `gen_commands`).
+  Команда `kind=image_reference` (`scope.image`, ≤ 16 КиБ) планирует только свои задачи, layer-config не
+  применяется. **Переход «серия»** (проект): после приёма или окончательного провала задачи `image_reference` активная
+  команда того же вида перепланируется (`planUnits(…, 'image', {afterRef: '<hero>.<look>', afterUnit})`) в SAVEPOINT;
+  ошибка планировщика — лог `image_ref_stage_plan_failed`, приём не откатывается. Так второй кандидат создаёт
+  переход, а не хост (инвариант I1). Этап 3 обобщит это со стадией «голос».
+- `@animastor/vbook-runtime` **0.11.0** — порт `image-refs.cjs`: нормализация внешности (NFC, пробелы, без финальной
+  пунктуации) и `appearance_sha256`; внешность облика (облик без своей `appearance` наследует базовую); Р10
+  (`portraitLookOf`, `resolveLookImageRef`); запись (`setLookImageRef`: `base` → первый `image_refs[]` с
+  `kind: portrait`, облик → `look.image_ref`); путь (`resolveImageRefFile`: без `..`, абсолютных путей, `\`, NUL и
+  чужого каталога); **`state` = `ok | missing | mismatch | outdated`** — `outdated`, когда у референса есть
+  `appearance_sha256`, а внешность облика теперь другая. Поля `origin` (`auto`), `auto_verdict` (`approved|review`,
+  только при `origin: auto`), `appearance_sha256` — в схеме `character-1` и валидаторе.
+- `@animastor/editor` **0.10.0** — `image_refs[].state` и новое `looks[].image_ref.state` считает порт runtime.
+
+**backend:**
+
+- Workflow `img-qwen-edit-portrait` = `img-qwen-image` (2512 Q4_K_M, Turbo-LoRA Wuli 0,6, 8 шагов, cfg 2,
+  euler / normal) с выходным узлом `SaveImageAnimastorReference` вместо `SaveImage`; коннектор
+  `conn-image-reference.json` (тип `image`, профиль `qwen-image`; `positivePrompt`, `negativePrompt`, `seed`, `width`,
+  `height`, `outputFilenamePrefix`). Исключение §9.1 не понадобилось. Промпт — §3.1 (внешность облика без одежды +
+  суффикс), негатив `blurry, low quality, artifacts`, 768×1024. Манифест `image/qwen-image-edit` → r3: добавлена
+  Turbo-LoRA (та же запись, что в `image/qwen-image`); `img-qwen-edit-portrait` больше не «запланированный».
+- `src/image/image-references.js`: хранение §6.1, `imageCandidateVerdict` (политика 1, таблица §5.3, пересчёт из
+  `check` узла; лица < 0,5 % кадра не считаются), канонический PNG (text-чанки срезаются, sha256 — по картинке,
+  измерение — в JSON кандидата), закрепление / снятие, `auto-reset`, загрузка. Порты `orchestration-v2/image-ref-ports.js`.
+- Маршруты §6.4 и маршруты списка — `orchestration-v2/image-ref-routes.js`. Запись — только вошедший пользователь
+  (`requireUser`, 401 `login_required`), чтение — под стражем книги. «Очистить кэш» сохраняет `refs/`, как `voices/`.
+
+**Решения проекта этапа 1** (можно менять, записав сюда и в CHANGELOG):
+
+- **Ручная серия** — `POST …/image-refs/candidates {look, client_action}`, кандидаты `m-<серия>-<n>`. Номер серии
+  общий с будущими `auto-<серия>-<n>`. Кандидаты идут последовательно (Р14): `m-<s>-2` создаётся, только если
+  `m-<s>-1` не `approved` (или провалился). Ручная серия **не закрепляет** — выбирает человек. Лимит: ≤ 2 серии за
+  24 ч на облик при том же `appearance_sha256`, после последнего `auto-reset`. Ручные и автоматические серии
+  считаются вместе (`input.series` / `input.auto` задачи).
+- **Отказы ручной серии (409):** `image_reference_episodic {reason: no_hero_file | no_passport | appearance_empty}`
+  (Р7, Р9); `image_reference_uses_base {ref_look: "base"}` (Р10: облик меняет только одежду); `reference_locked`
+  (закреплён годный портрет — сначала «Открепить»; при `missing | mismatch | outdated` серия разрешена);
+  `image_reference_pending` (идёт кандидат этого облика); `image_reference_series_exhausted {series_per_day: 2}`.
+  Облик на базовой внешности не получает своего портрета и при загрузке / закреплении — тоже 409
+  `image_reference_uses_base` (§6.2).
+  Без `client_action.action_id` — 400 `no_user_action`; повтор того же `action_id` присоединяется к команде.
+- **Загрузка своего портрета — без проверки лица.** Детектор YuNet есть только в узле на GPU-ноде, а гонять ради
+  загрузки GPU-задачу или ставить OpenCV в backend этап 1 не стал (§6.4 «без автопроверки»). Загруженный кандидат
+  (`u<id>`) сразу `ready`, `source: uploaded`, `verdict: review`, предупреждение `uploaded_not_checked`; человек
+  смотрит его в карточке. У закреплённой загрузки нет `appearance_sha256`, поэтому её `state` не бывает `outdated`.
+- **Закрепление `retry_needed`** — только с `override: true` («Использовать всё равно», как у голоса); без него
+  409 `candidate_not_verified {overridable: true}`. Кандидата получает отметку `verification_override`.
+- **`POST …/image-refs` с `kind: portrait`** (вызов фронтов) — загрузка базового портрета, которая сразу закрепляется
+  (явный выбор пользователя). Другие `kind` — картинка `ref-<id>.<ext>` в конец `image_refs[]`. `PATCH {fields: {kind:
+  "portrait"}}` делает запись **тем самым** базовым портретом: переносит её в начало и переводит прежний портрет в
+  `other`. `DELETE …/:index` удаляет запись; файл `ref-*` удаляется вместе с ней, а файл кандидата остаётся среди
+  кандидатов.
+
+**Тесты:** backend `tests/image-references.test.js` — 54 `it`: verdict-таблица, PNG `tEXt`, пути и `..`, серия и
+лимит, закрепление / `locked` / `override`, `outdated`, загрузка, workflow и коннектор, а также HTTP + PG тестового
+стека с фейковым image-воркером (серия через ядро, 409-причины, индексные маршруты, чужие id, 401). Ядро —
+`test/gen/image-reference.test.js` (10), runtime — `test/image-refs.test.js` (12), editor — `hero-routes.test.js` (+1).
+Полный прогон — в отчёте `reports/2026-12-11/image-refs-stage1.md`.
+
+**Порядок публикации (владелец):** `@animastor/vbook-runtime` 0.11.0 → `@animastor/orchestration` 2.2.0 →
+`@animastor/editor` 0.10.0 (после замены зависимости `file:` на `^0.11.0`) → backend возвращает
+`file:../packages/…` на версии из реестра. Установщик не публикуется: манифест `qwen-image-edit` — `internal`
+(как r2 на этапе 0); gpu-hub пересобирает артефакты вместе с выкаткой узла.
 
 ---
 

@@ -6,6 +6,23 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-11
 
+### Референсы изображений, этап 1: портреты обликов (`architecture/IMAGE_REFERENCES.md` §0, §6.4, §9.4; ветки `feat/image-refs-stage1`, не влиты)
+
+- **Ядро `@animastor/orchestration` 2.2.0** (не опубликован): kind `image_reference` (`gpu:image`, NON_SCENE, 15 мин),
+  миграция `007-image-reference`, переход «серия» (второй кандидат — только если первый не `approved`) —
+  `ORCHESTRATION_V2.md`, дополнение 2026-12-11.
+- **`@animastor/vbook-runtime` 0.11.0** (не опубликован): порт `image-refs.cjs`; поля `imageRef` `origin`,
+  `auto_verdict`, `appearance_sha256`; `state` портрета `ok | missing | mismatch | outdated` — `VBOOK_FORMAT_V4.md`
+  §5.3, §8.2. **`@animastor/editor` 0.10.0**: `looks[].image_ref.state`.
+- **backend:** workflow `img-qwen-edit-portrait` + коннектор `conn-image-reference`, кандидаты в
+  `refs/images/<hero>/`, вердикт по `check` узла (политика 1), ручная серия `m-<s>-<n>` (≤ 2 серии в сутки на облик),
+  закрепление, `auto-reset`, загрузка **без проверки лица** (`review`), маршруты §6.4 и списка `image_refs[]`
+  (`HERO_CARD.md` §6); 409 с причиной для эпизодических героев (`image_reference_episodic`) и облика на базовой
+  внешности (`image_reference_uses_base`). Манифест `image/qwen-image-edit` r3 (+ Turbo-LoRA).
+- Решения проекта этапа 1 — `IMAGE_REFERENCES.md` §9.4. Паритет: `ANDROID_WEB_PARITY.md` п. 12 — маршруты есть,
+  Android вызывает только загрузку (GAP до этапа 4).
+- animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend). Не выкатывалось; пакеты публикует владелец (порядок — §9.4).
+
 ### Референсы изображений: решения по итогам этапа 0, этап 0 закрыт (`architecture/IMAGE_REFERENCES.md` §0, §3.2, §5.3, §8, §9, §10, §12)
 
 - Решения владельца 11.12.2026 по вопросам В7–В9 мини-прогона (§10 закрыт):

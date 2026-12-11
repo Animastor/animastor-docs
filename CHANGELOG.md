@@ -6,12 +6,12 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-11
 
-### Референсы изображений, этап 1: портреты обликов (`architecture/IMAGE_REFERENCES.md` §0, §6.4, §9.4; ветки `feat/image-refs-stage1`, не влиты)
+### Референсы изображений, этап 1: портреты обликов (`architecture/IMAGE_REFERENCES.md` §0, §6.4, §9.4; ветки `feat/image-refs-stage1`, влиты в main 11.12.2026)
 
-- **Ядро `@animastor/orchestration` 2.2.0** (не опубликован): kind `image_reference` (`gpu:image`, NON_SCENE, 15 мин),
+- **Ядро `@animastor/orchestration` 2.2.0** (опубликован 11.12.2026): kind `image_reference` (`gpu:image`, NON_SCENE, 15 мин),
   миграция `007-image-reference`, переход «серия» (второй кандидат — только если первый не `approved`) —
   `ORCHESTRATION_V2.md`, дополнение 2026-12-11.
-- **`@animastor/vbook-runtime` 0.11.0** (не опубликован): порт `image-refs.cjs`; поля `imageRef` `origin`,
+- **`@animastor/vbook-runtime` 0.11.0** (опубликован 11.12.2026): порт `image-refs.cjs`; поля `imageRef` `origin`,
   `auto_verdict`, `appearance_sha256`; `state` портрета `ok | missing | mismatch | outdated` — `VBOOK_FORMAT_V4.md`
   §5.3, §8.2. **`@animastor/editor` 0.10.0**: `looks[].image_ref.state`.
 - **backend:** workflow `img-qwen-image-portrait` + коннектор `conn-image-reference`, кандидаты в
@@ -24,7 +24,10 @@ All notable changes to Animastor are documented here.
   трогают, удаляется только с книгой (§6.1); счёт ручных серий после очистки кэша начинается заново.
 - Решения проекта этапа 1 — `IMAGE_REFERENCES.md` §9.4. Паритет: `ANDROID_WEB_PARITY.md` п. 12 — маршруты есть,
   Android вызывает только загрузку (GAP до этапа 4).
-- animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend). Не выкатывалось; пакеты публикует владелец (порядок — §9.4).
+- animastor-backend `8f7b413` (пакеты), `6d7f426` (backend), `e5825786` (имя workflow, r4, тесты `refs/`), `fa1cf28b`
+  (editor → runtime из реестра), `7dddd6ef` (backend → пакеты из реестра). Пакеты runtime 0.11.0, ядро 2.2.0,
+  editor 0.10.0 опубликованы 11.12.2026 (`npm pack` из реестра совпадает с веткой байт в байт). Выкатка backend —
+  `reports/2026-12-11/image-refs-stage1-release.md`.
 
 ### Референсы изображений: решения по итогам этапа 0, этап 0 закрыт (`architecture/IMAGE_REFERENCES.md` §0, §3.2, §5.3, §8, §9, §10, §12)
 

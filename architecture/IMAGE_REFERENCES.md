@@ -116,7 +116,7 @@ worker `3e8faab`, docs `1d3bd7d`.
 | Рефы | нет | ≤ 2 портрета героев кадра (§4) |
 | Seed | шаблонный, как сейчас | детерминированный на кадр (§4.3) |
 | Автосоздание референсов | нет | да (§5) |
-| Портрет-референс | нет | Qwen-Image 2512 Q4_K_M, txt2img, промпт §3.1, workflow `img-qwen-edit-portrait` (Р16, §3.2) |
+| Портрет-референс | нет | Qwen-Image 2512 Q4_K_M, txt2img, промпт §3.1, workflow `img-qwen-image-portrait` (Р16, §3.2) |
 
 Кадры **без героев** в профиле `reference` тоже рисует Edit-2511, без рефов: спайк 2 §3.4 показал, что так годится, а
 смешивать модели в кадрах одной книги нельзя (спайк 1 §3). Портрет-референс (2512) — внутренний реф, не кадр книги (Р16).
@@ -156,7 +156,7 @@ neutral grey background, soft even light
 ### 3.2 Модель и разрешение портрета
 
 Портрет — **не кадр книги**. Решение Р16: портрет рисует **Qwen-Image 2512** (txt2img, промпт §3.1, workflow портрета
-этапа 2 `img-qwen-edit-portrait` на UNet 2512), 768×1024, независимо от режима книги. Кадры профиля `reference`
+этапа 2 `img-qwen-image-portrait` на UNet 2512), 768×1024, независимо от режима книги. Кадры профиля `reference`
 рисует Edit-2511 по этому портрету. «Одна модель на книгу» (Р1) относится к кадрам.
 
 Основание — мини-прогон этапа 0 (§9.2): портреты Edit-2511 `quality` вышли хуже 2512 («пластиковая» кожа, у 2 из 6
@@ -344,6 +344,11 @@ build_<book_id>/refs/images/<hero>/
 кандидат нельзя (409 `reference_locked`), как у голоса. **(проект:** разведка C12 предлагала копию
 `<look>_portrait.png`. Ссылка без копии проще, и sha256 в герое тот же)
 
+Срок жизни `refs/` — как у `voices/`: «Очистить кэш» (`DELETE /book/:id/cache`) и cleanup-service (`cleanupBuild`)
+его не трогают (backend `utils/build-dir.js` `PRESERVED_ENTRIES = ['voices', 'refs']`), удаляется он только вместе с
+книгой. Очистка кэша удаляет строки `gen_jobs` книги, поэтому счёт ручных серий за 24 ч (он считается по `gen_jobs`)
+после неё начинается заново.
+
 Метаданные кандидата:
 
 ```json
@@ -438,7 +443,7 @@ Dirty grammar: сущностный ключ `heroes.image_refs` (`layers: ['ima
 - **Энкодер обоих image-профилей** — `Mungert/Qwen2.5-VL-7B-Instruct-GGUF` q8_0, rev `836d917`, 8 098 525 088 Б,
   sha256 `0e7c41be…` (Р19): именно этот файл стоит на image-нодах. Локальное имя прежнее
   (`Qwen2.5-VL-7B-Instruct-Q8_0.gguf`). Раньше манифест называл другую сборку ggml-org (8 098 523 680 Б).
-- **Workflow-копии** в hub: `img-qwen-edit-quality.json`, `img-qwen-edit-draft.json`, `img-qwen-edit-portrait.json`.
+- **Workflow-копии** в hub: `img-qwen-edit-quality.json`, `img-qwen-edit-draft.json`, `img-qwen-image-portrait.json`.
   `baseline_sha256` пересчитывается по каноническим файлам backend. Заодно пересобирается `baseline_sha256` у
   `image/qwen-image.json`: он отстал от канона ещё с `2226bf9` (разведка §16 п. 1).
 - **mmproj** нужен и паспортному профилю на той же ноде: ComfyUI-GGUF подхватывает его по имени энкодера. В спайке 2
@@ -581,17 +586,19 @@ animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
 
 **backend:**
 
-- Workflow `img-qwen-edit-portrait` = `img-qwen-image` (2512 Q4_K_M, Turbo-LoRA Wuli 0,6, 8 шагов, cfg 2,
+- Workflow `img-qwen-image-portrait` = `img-qwen-image` (2512 Q4_K_M, Turbo-LoRA Wuli 0,6, 8 шагов, cfg 2,
   euler / normal) с выходным узлом `SaveImageAnimastorReference` вместо `SaveImage`; коннектор
   `conn-image-reference.json` (тип `image`, профиль `qwen-image`; `positivePrompt`, `negativePrompt`, `seed`, `width`,
   `height`, `outputFilenamePrefix`). Исключение §9.1 не понадобилось. Промпт — §3.1 (внешность облика без одежды +
-  суффикс), негатив `blurry, low quality, artifacts`, 768×1024. Манифест `image/qwen-image-edit` → r3: добавлена
-  Turbo-LoRA (та же запись, что в `image/qwen-image`); `img-qwen-edit-portrait` больше не «запланированный».
+  суффикс), негатив `blurry, low quality, artifacts`, 768×1024. Манифест `image/qwen-image-edit` → r4: добавлена
+  Turbo-LoRA (та же запись, что в `image/qwen-image`, с r3); `img-qwen-image-portrait` больше не «запланированный».
+  Имя workflow — `img-qwen-image-portrait`, не `…-edit-…`: портрет рисует Qwen-Image 2512 (Р16), не Edit-2511. До r3
+  включительно он назывался `img-qwen-edit-portrait`, r3 не выпускался.
 - `src/image/image-references.js`: хранение §6.1, `imageCandidateVerdict` (политика 1, таблица §5.3, пересчёт из
   `check` узла; лица < 0,5 % кадра не считаются), канонический PNG (text-чанки срезаются, sha256 — по картинке,
   измерение — в JSON кандидата), закрепление / снятие, `auto-reset`, загрузка. Порты `orchestration-v2/image-ref-ports.js`.
 - Маршруты §6.4 и маршруты списка — `orchestration-v2/image-ref-routes.js`. Запись — только вошедший пользователь
-  (`requireUser`, 401 `login_required`), чтение — под стражем книги. «Очистить кэш» сохраняет `refs/`, как `voices/`.
+  (`requireUser`, 401 `login_required`), чтение — под стражем книги. «Очистить кэш» и cleanup-service сохраняют `refs/`, как `voices/` (§6.1).
 
 **Решения проекта этапа 1** (можно менять, записав сюда и в CHANGELOG):
 

@@ -14,11 +14,14 @@ All notable changes to Animastor are documented here.
 - **`@animastor/vbook-runtime` 0.11.0** (не опубликован): порт `image-refs.cjs`; поля `imageRef` `origin`,
   `auto_verdict`, `appearance_sha256`; `state` портрета `ok | missing | mismatch | outdated` — `VBOOK_FORMAT_V4.md`
   §5.3, §8.2. **`@animastor/editor` 0.10.0**: `looks[].image_ref.state`.
-- **backend:** workflow `img-qwen-edit-portrait` + коннектор `conn-image-reference`, кандидаты в
+- **backend:** workflow `img-qwen-image-portrait` + коннектор `conn-image-reference`, кандидаты в
   `refs/images/<hero>/`, вердикт по `check` узла (политика 1), ручная серия `m-<s>-<n>` (≤ 2 серии в сутки на облик),
   закрепление, `auto-reset`, загрузка **без проверки лица** (`review`), маршруты §6.4 и списка `image_refs[]`
   (`HERO_CARD.md` §6); 409 с причиной для эпизодических героев (`image_reference_episodic`) и облика на базовой
-  внешности (`image_reference_uses_base`). Манифест `image/qwen-image-edit` r3 (+ Turbo-LoRA).
+  внешности (`image_reference_uses_base`). Манифест `image/qwen-image-edit` r4 (+ Turbo-LoRA).
+- Workflow портрета назван `img-qwen-image-portrait` (Qwen-Image 2512, не Edit), прежнее имя `img-qwen-edit-portrait`
+  осталось только в манифесте r2 этапа 0. `refs/` живёт как `voices/`: «Очистить кэш» и cleanup-service его не
+  трогают, удаляется только с книгой (§6.1); счёт ручных серий после очистки кэша начинается заново.
 - Решения проекта этапа 1 — `IMAGE_REFERENCES.md` §9.4. Паритет: `ANDROID_WEB_PARITY.md` п. 12 — маршруты есть,
   Android вызывает только загрузку (GAP до этапа 4).
 - animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend). Не выкатывалось; пакеты публикует владелец (порядок — §9.4).

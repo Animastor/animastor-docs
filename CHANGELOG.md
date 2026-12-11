@@ -6,6 +6,26 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-11
 
+### Одежда с цветом и фасоном, приметы без гипертрофии (`architecture/IMAGE_REFERENCES.md` §11; backend deploy-0321985)
+
+- Промпты анализа героев — `ai/rules/characters.md` и `ai/rules/imagined_passport.md`: поле `clothes` требует
+  цвет и фасон каждой вещи (`light grey button-up shirt, dark navy trousers, brown leather shoes`); общие слова
+  (`plain shirt`, `simple clothes`, `dark clothes`, `modest dress`) запрещены — иначе Edit-2511 меняет цвет и
+  форму вещи от кадра к кадру. Общий блок «Distinctive marks — softly, and only when they matter»: примета
+  называется мягко и только когда она важна, интенсивность (`deep`, `prominent`, `angry`, `jagged`) запрещена,
+  `video_tokens` предпочитают нейтральные якоря. `appearance_search.md` не менялся.
+- `@animastor/vbook-runtime` 0.10.4 (опубликован): детерминированная очистка примет на write barrier
+  (`cleanAppearanceMarks`, версия правил 2). Складка/борозда/линия между (над) бровями → `slight frown lines`;
+  у шрама снимается только усилитель, длина и форма сохраняются; у родинки размер → `small`, цвет остаётся;
+  морщины и линии не трогаются — возраст героя сохраняется. Очищаются только поля анализа
+  (`passport.appearance`, `scene.look_patch[hero].appearance`) с origin `text | imagined | web`; origin `user`
+  не переписывается. Версия правил хранится в `appearance_rules_version`.
+- Профильный документ анализа героев — `07-agents-and-generators/GENERATORS.md` (правило одежды и примет).
+  `cleanLook` — для обликов, которые пишет анализ (`look_patch` сейчас; предложенные облики — этап 2 придуманных
+  паспортов), в редактор не подключается: облик из редактора — ввод пользователя.
+- Backend на `@animastor/vbook-runtime@^0.10.4`; `scripts/test-backend.sh --install-packages` — 3499 passing,
+  0 failing, 10/10 пакетных сьютов.
+
 ### Референсы изображений: решения владельца по вопросам ADR (`architecture/IMAGE_REFERENCES.md` §0.1, Р8–Р16)
 
 - Подтверждены трактовки проекта: seed — от id кадра и номера явной перегенерации, повтор при сбое seed не меняет,

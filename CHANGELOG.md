@@ -6,6 +6,55 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-11
 
+### Референсы изображений: решения по итогам этапа 0, этап 0 закрыт (`architecture/IMAGE_REFERENCES.md` §0, §3.2, §5.3, §8, §9, §10, §12)
+
+- Решения владельца 11.12.2026 по вопросам В7–В9 мини-прогона (§10 закрыт):
+  - **Р16 (новая редакция):** портрет-референс рисует Qwen-Image 2512 (txt2img, промпт портрета v2), кадры профиля
+    `reference` — Edit-2511; «одна модель на книгу» — про кадры, портрет — внутренний реф;
+  - **Р4 (новая редакция), Р17:** VLM-судьи на этапе 1 нет. Кандидат портрета проверяется кодом: ровно одно лицо
+    (детектор OpenCV YuNet, MIT), доля лица в кадре, кадр не чёрный и не пустой. Вердикт `approved` (доля ≥ 30 %) |
+    `review` (20–30 %) | `retry_needed`, по образцу `candidateVerdict` голоса; качество лица смотрит человек в
+    карточке героя;
+  - **Р18:** VLM-судья (Qwen2.5-VL, `transformers`) — позже, результаты этапа 0 записаны в §12;
+  - **Р19:** энкодер профилей `image/qwen-image` и `image/qwen-image-edit` — `Mungert/Qwen2.5-VL-7B-Instruct-GGUF`
+    q8_0 rev `836d917` (sha256 `0e7c41be…`, 8 098 525 088 Б, apache-2.0), mmproj тот же.
+- Калибровка проверки на VPS по 59 картинкам спайков и этапа 0 (§9.3): крупные планы 39–56 % → `approved` 12/12,
+  полный рост 10–11 % → `retry_needed` 4/4, кадры 0–4 % → `retry_needed` 43/43.
+- Этап 0 (§9.1), ветки `feat/image-refs-stage0` влиты в main:
+  - animastor-worker `c9f149e` (main `6f8f118`) — узел `animastor-image-ref` 0.2.0: проверка лица кодом, PNG `tEXt` схемы
+    `animastor.image_ref.v2`, `opencv-python-headless==4.11.0.86`; VLM-код и колесо `llama-cpp-python` убраны;
+  - animastor-backend `d2e6b8d` + `dac0983` (main `665687a`) — манифест `image/qwen-image-edit` r2 (UNet 2512 для портретов, YuNet, энкодер
+    Mungert, узел на `c9f149e`), `image/qwen-image` r 2026.12.11-r1 (энкодер Mungert);
+  - animastor-gpu-hub `ca940b9` (main `22494d6`) — закрепление артефактов.
+- Не выкатывалось: gpu-hub и установка узла на image-ноды — отдельно с владельцем.
+- План (§9): этап 0 сокращён до узла проверки кодом; итог ≈ 20–28 дней работы агента (было ≈ 21–30).
+
+### Референсы изображений: итоги мини-прогона этапа 0 (`architecture/IMAGE_REFERENCES.md` §9.2, §10)
+
+- Прогон на image-ноде (A100) прошёл: 17 из 17 кадров. ComfyUI, его модели и узлы не менялись.
+- Р16 не подтверждено: портреты Edit-2511 quality хуже портретов 2512 (искажения лица, «пластиковая» кожа). Вопрос
+  возвращён владельцу — В7, рекомендация: портрет рисует 2512.
+- Судья: бэкенд `llama_cpp` падает на CPU ноды (SIGILL, колесо собрано с AVX-512), `transformers` работает
+  (ответ ≈ 2 с, помещается в VRAM рядом с Edit) — В8. Судья пропускает портреты в полный рост и искажённые лица,
+  пол и возраст не оценивает — В9.
+- animastor-worker `d3f47c6` (ветка `feat/image-refs-stage0`): разбор ответа судьи принимает формы JSON, которые
+  Qwen2.5-VL выдаёт под `transformers`.
+- Энкодер на ноде — файл Mungert q8_0 (sha256 `0e7c41be…`), не ggml-org из манифеста.
+- Ветки этапа 0 не вливаются в main до решений по В7–В9.
+
+### Референсы изображений: этап 0 подготовлен (`architecture/IMAGE_REFERENCES.md` §9.1)
+
+- Ветки `feat/image-refs-stage0` (в main не влиты, ждут мини-прогона на ноде):
+  - animastor-worker `30fa9db` — узел `animastor-image-ref` 0.1.0 (VLM-судья, PNG `tEXt`);
+  - animastor-backend `547f105` — манифест установки `image/qwen-image-edit`, `status: internal`;
+  - animastor-gpu-hub `b66cc74` — перезакрепление артефактов на эти ветки.
+- Канонические workflow Edit и их `baseline_sha256` перенесены на этап 2. Загрузчик требует коннектор на каждый
+  workflow, без него backend не стартует.
+- Энкодер на image-ноде по размеру совпадает с файлом Mungert q8_0, а не ggml-org из манифеста. sha256 проверяет
+  мини-прогон.
+- Архив мини-прогона: `reports/2026-12-11/image-refs-stage0/image-refs-stage0.zip`. Состав: портрет Edit quality
+  против 2512, 2 seed на Q1–Q3, судья обоими бэкендами.
+
 ### Одежда с цветом и фасоном, приметы без гипертрофии (`architecture/IMAGE_REFERENCES.md` §11; backend deploy-0321985)
 
 - Промпты анализа героев — `ai/rules/characters.md` и `ai/rules/imagined_passport.md`: поле `clothes` требует

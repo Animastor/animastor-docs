@@ -69,9 +69,26 @@ async resolveCanonicalSceneImage(outputDir, buildId, bookId, chapterId, sceneId)
 - **Global passport** (`characters.json` → `passport`): two fields — `appearance`
   (physical appearance, WITHOUT clothing) and `clothes` (clothing/accessories) + `video_tokens`.
   Appearance and clothing separation done by AGENT (`ai/rules/characters.md` — separate fields,
-  both in English); program (`lazy-book/create.js`) only validates result and
-  fills safe defaults, no regex heuristics. Final character string:
-  `"id: appearance, clothes"` — no duplicates.
+  both in English); program (`lazy-book/create.js`) validates the result, fills safe defaults and
+  applies the deterministic mark cleanup below — it never invents appearance text. Final character
+  string: `"id: appearance, clothes"` — no duplicates.
+- **Clothes name colour and cut; marks stay mild** (`ai/rules/characters.md` and `imagined_passport.md`;
+  `architecture/IMAGE_REFERENCES.md` §11): `clothes` names the COLOUR and the CUT of every garment
+  (`light grey button-up shirt, dark navy trousers, brown leather shoes`); generic words (`plain shirt`,
+  `simple clothes`, `dark clothes`, `modest dress`) are forbidden, or Edit-2511 changes a garment's colour
+  and shape from frame to frame. The shared block «Distinctive marks — softly, and only when they matter»
+  names a mark (crease, wrinkle, scar, mole, birthmark) only when the hero needs it, forbids intensity
+  (deep, prominent, pronounced, sharp, dramatic, heavy, angry, jagged), and prefers neutral anchors in
+  `video_tokens`: a short mark token is enlarged just as much.
+  On the write barrier (`lazy-book/create.js`) `@animastor/vbook-runtime` removes only what image models
+  enlarge (rules version 2, `appearance_rules_version`): a crease / furrow / line between (or above) the
+  brows → `slight frown lines`; a scar loses only its intensifier (deep, angry, raw, red, ugly, disfiguring,
+  prominent) while length and shape survive (`a long jagged scar across the left cheek` is unchanged); a
+  mole / birthmark loses size words (→ `small`) but keeps its colour (`a dark mole` is unchanged). Wrinkles
+  and lines are never touched — they are a sign of age. Only analysis-written fields are cleaned
+  (`passport.appearance`, `scene.look_patch[hero].appearance`; provenance origin `text | imagined | web`);
+  a field with origin `user` — a look created or edited in the editor — is never rewritten. `cleanLook`
+  exists for analysis-written looks: `look_patch` now, proposed looks are stage 2 of imagined passports.
 - **Video tokens — two-stage agent scheme**: `passport.video_tokens` — array of 1–4
   short, most noticeable visual features (tie, glasses, baldness, red
   jacket...) that video model latches onto in reference image.

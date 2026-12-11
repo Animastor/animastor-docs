@@ -210,8 +210,15 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 | `GET /voice/file/:name` | аудио для плеера (`audio/wav`) |
 | `POST /voice/auto-reset` | «Создать заново» (2026-12-06): `{saved, unpinned, reset_at}` |
 | `GET /voice/affected` | `{count, scenes:[{chapter_id, scene_id, video_ready}], layers}` — сцены голоса, озвученные не текущим референсом (2026-12-06) |
-| `GET /looks/:lookId/image` | референс-картинка облика — **шаг 7**, сейчас 404 |
-| `POST /image-refs` · `PATCH /image-refs/:index` · `DELETE /image-refs/:index` · `GET /image-refs/:index/file` | референс-картинки — **шаг 7**, сейчас 404 |
+| `GET /looks/:lookId/image` | портрет, которым пользуется облик: свой или базовый (Р10); нет — 404 (2026-12-11, `IMAGE_REFERENCES.md` §9.4) |
+| `POST /image-refs` · `PATCH /image-refs/:index` · `DELETE /image-refs/:index` · `GET /image-refs/:index/file` | список `image_refs[]` (2026-12-11): `POST` multipart `file` (png / jpeg / webp ≤ 10 МБ, иначе 413 / 415), `kind` — `portrait` (базовый портрет, закрепляется сразу) или `full_body` / `other` (картинка в конец списка); ответ `{saved, index, image_ref, image_refs}`. `PATCH {fields: {kind?, note?, locked?}}` — `kind: "portrait"` переносит запись в начало, прежний портрет → `other`; ответ `{saved, image_refs}`. `DELETE` → `{deleted, image_refs}` |
+| `GET /image-refs/candidates?look=` | кандидаты портрета облика (2026-12-11): `{candidates: [{name, candidate_id, look, status, source, file, sha256, width, height, model, seed, verdict, problems, warnings, score, check, overridable, verification_override, appearance_sha256, pinned, origin, auto, series, error?, error_class?}], pending, episodic, ref_look, reference, reference_state, reference_origin, reference_auto_verdict, reference_broken, series: {in_window, per_day}}` |
+| `POST /image-refs/candidates` | `{look, client_action}` — ручная серия (команда на GPU); 409: `image_reference_episodic {reason}`, `image_reference_uses_base`, `reference_locked`, `image_reference_pending`, `image_reference_series_exhausted` |
+| `POST /image-refs/candidates/upload` | multipart `file`, `look` — свой портрет, без проверки лица (`verdict: review`) |
+| `DELETE /image-refs/candidates/:name` | удалить кандидата (`<look>.<candidate>.<ext>`; закреплённый — 409 `reference_locked`) |
+| `POST /image-refs/reference` · `DELETE /image-refs/reference?look=` | `{look, candidate_id, override?}` — закрепить (`retry_needed` — только с `override: true`, иначе 409 `candidate_not_verified`); снять (файл остаётся) |
+| `POST /image-refs/auto-reset` | `{look}` — «Создать заново»: снимает сломанный портрет (`missing` / `mismatch`), обнуляет счёт серий; `{saved, unpinned, reset_at}` |
+| `GET /image-refs/file/:name` | файл кандидата |
 
 `name` — имя файла кандидата `<id>.wav` (у закреплённого референса — то же имя: `voice.reference.file` =
 `voices/<hero>/<name>`). `voice.reference_outdated: true` — референс создан из другого тембра (после правки
@@ -240,6 +247,11 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 `orch_v2_disabled` значат «на этой книге референсов нет» — блок показывает «недоступны», как на 404 (web шаг 5).
 
 Первая загруженная картинка получает `kind: "portrait"`, следующие — `other`.
+
+**Портреты обликов** (2026-12-11, [`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §9.4; блок карточки — этап 4):
+у `image_refs[]` и `looks[].image_ref` есть вычисляемое `state` = `ok | missing | mismatch | outdated`; `outdated` —
+внешность облика изменили после создания портрета: «внешность изменена — создайте портрет заново» (ничего не
+перегенерируется само). Запись (`POST` / `PATCH` / `DELETE`) — только вошедший пользователь, 401 `login_required`.
 
 ## 7. Ошибки и особые состояния
 

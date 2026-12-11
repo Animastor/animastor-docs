@@ -591,6 +591,20 @@ auto-задачу голоса она не дублирует, а присоед
 
 ---
 
+## Дополнение 2026-12-11: kind `image_reference` (`@animastor/orchestration` 2.2.0, не опубликован)
+
+Кандидаты портретов обликов героев — kind первой ступени `image_reference` (executor `gpu:image`, слой `image`, не
+сценовый ассет, таймаут 15 мин, проверка PNG) и команда `kind: 'image_reference'` (`scope.image`, layer-config не
+применяется; другие команды этот kind не планируют). Задачи: `chapter_id: '_image_refs'`, `scene_id: '<hero>.<look>'`.
+Миграция **`007-image-reference`** — CHECK-ограничения `gen_jobs` (kind, kind ↔ executor, слой ↔ kind) и
+`gen_commands` (kind); идемпотентна. Новый переход **«серия»**: задача `image_reference` принята или окончательно
+провалилась → активные команды `image_reference`, связанные с ней, перепланируют свой scope с `ctx.afterRef` /
+`ctx.afterUnit` в SAVEPOINT (ошибка — лог `image_ref_stage_plan_failed`, приём не откатывается); так создаётся второй
+кандидат серии. Прогресс не считает строки `_image_refs` сценами. Нормативно — `architecture/IMAGE_REFERENCES.md`
+§5.1, §9.4.
+
+---
+
 ## Дополнение 2026-11-27: v2 — оркестрация по умолчанию
 
 Решение владельца 26.11: legacy-оркестрация не нужна, все книги — с нуля на v2. Код legacy, его таблицы и

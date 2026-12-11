@@ -533,6 +533,11 @@ ref)`, `listVoiceIds`, `voiceDesignDescription`, `cleanVoiceDescription`. Зад
 Использование в генерации (профиль книги `reference`, автосоздание портретов, `look.image_ref`) — решено, не
 реализовано: [`IMAGE_REFERENCES.md`](IMAGE_REFERENCES.md) (Accepted 10.12.2026).
 
+Дополнительно (2026-12-11, `@animastor/vbook-runtime` 0.11.0, IMAGE_REFERENCES §6.2): `origin` (`auto`),
+`auto_verdict` (`approved` | `review`, только при `origin: auto`), `appearance_sha256` (64 hex — внешность, из которой
+нарисован портрет). Портрет базового облика — первый `image_refs[]` с `kind: "portrait"`, облика — `look.image_ref`
+(та же форма); имя файла кандидата — `<облик>.<кандидат>.<ext>` (`base.m-1-1.png`), без `..`.
+
 ---
 
 ## 6. Поведение
@@ -615,8 +620,10 @@ book = { manifest, book, bible, locations, behaviour, heroes[], hero_issues[], c
 Полей `characters`, `voices`, `behaviors`, `behavior_rules` нет.
 
 Вычисляемые поля героя в ответе (в файл не пишутся, во входящих телах игнорируются, `PUT /book` их снимает): `rev` —
-первые 16 hex sha256 канонической сериализации героя (байты файла); `voice.reference_state`, `image_refs[].state` —
-`ok` | `missing` | `mismatch`; `voice.reference_outdated` (§5.2).
+первые 16 hex sha256 канонической сериализации героя (байты файла); `voice.reference_state` —
+`ok` | `missing` | `mismatch`; `image_refs[].state` и `looks[].image_ref.state` — `ok` | `missing` | `mismatch` |
+`outdated` (2026-12-11: у портрета есть `appearance_sha256`, а внешность облика другая; §5.3);
+`voice.reference_outdated` (§5.2).
 
 Тело ошибки маршрутов героя — `{error: <код>, message, …подробности}` (та же форма, что у
 `unsupported_vbook_version`). Доступ — `requireBookAccess` на `/api/v1/book/:bookId`; `:heroId` проверяется стражем
@@ -636,7 +643,7 @@ book = { manifest, book, bible, locations, behaviour, heroes[], hero_issues[], c
 | `PATCH /book/:id/scene/:chapterId/:sceneId` (существующий) | поля `looks.<hero_id>` и `look_patch.<hero_id>.<поле>` вместо `passport.<hero_id>.<поле>` |
 | `GET /book/:id/behaviour` · `PATCH /book/:id/behaviour` | глобальные дефолты и правила |
 | `…/heroes/:heroId/voice/…` (хост, `orchestration-v2/voice-routes.js`) | референс голоса и кандидаты — маршруты задачи референсных голосов, перенесённые на героя (шаг 4): `GET candidates`, `POST candidates/design` и `POST candidates/upload` (только с `client_action.action_id`), `DELETE candidates/:name`, `GET file/:name`, `POST reference {name, locked: true}`, `DELETE reference`; `name` — имя файла кандидата `<id>.wav`. Старые `/voices/*` удалены. Контракт — `HERO_CARD.md` §6 |
-| `POST /book/:id/heroes/:heroId/image-refs` (multipart) · `PATCH …/:index` · `DELETE …/:index` | референс-картинки |
+| `POST /book/:id/heroes/:heroId/image-refs` (multipart) · `PATCH …/:index` · `DELETE …/:index` · `GET …/:index/file` · `GET …/looks/:lookId/image` · `…/image-refs/candidates`, `reference`, `auto-reset`, `file/:name` | референс-картинки и портреты обликов (хост, `orchestration-v2/image-ref-routes.js`, 2026-12-11) — контракт `HERO_CARD.md` §6, `IMAGE_REFERENCES.md` §6.4, §9.4 |
 
 Удаляются: `POST/PATCH/DELETE /characters`, `/voices`, `/behaviors`.
 

@@ -136,7 +136,7 @@
 |------|--------|-------|
 | `PLAYER_STATE.md` | **Current** | Player state contract — reusable reference |
 | `TASK_ARCHITECTURE.md` | **Current** | Task/progress architecture (SSE, panel) |
-| `EDITOR_LAYOUT_V2.md` | **Planned** | Editor V2 specification (2026-12-12), not implemented yet |
+| `EDITOR_LAYOUT_V2.md` | **Partial** | Editor V2 specification (2026-12-12): §6.1–6.5 (one draft, one Save) live on web, the layout is not implemented yet |
 | `EDITOR_ENTITY_CRUD.md` | **Current** | Editor entity add/delete operations |
 | `PLAYER_STATE_MACHINE_DESIGN.md` | **Historical** | Player state machine design document |
 | `PLAYER_STATE_MACHINE_T4_MANUAL_REGRESSION.md` | **Historical** | T4 regression test plan |

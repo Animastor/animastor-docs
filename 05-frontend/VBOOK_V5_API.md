@@ -43,6 +43,7 @@
 | `playback_order[]` | корень | `{ kind: "page"\|"scene", page_id\|scene_id, page_kind?, chapter_id, gen_chapter_id, gen_scene_id, label }`; `chapter_id` страницы части — глава, открывающая часть; обложки — `null` |
 | `display_label` | `chapters[]` | «Глава первая — Утро», «Пролог»; `null` у `type: "body"`. Префикс части («ЧАСТЬ ПЕРВАЯ · …») — только если номер главы повторяется в разных частях |
 | `display_label` | `chapters[].scenes[]` | «Сцена N», N = 1..M внутри главы |
+| `full_text_in_sync` | `chapters[].scenes[]` | `audio.full_text` совпадает со склейкой `units[].text`; `null` — диалоговая сцена. С `@animastor/editor` 0.12.0; [`EDITOR_LAYOUT_V2.md`](EDITOR_LAYOUT_V2.md) §6.6 |
 | `display_label` | страницы | «Обложка», «Титул: Глава первая», «Титул: ЧАСТЬ ПЕРВАЯ», «Эпиграф: ЧАСТЬ ПЕРВАЯ» |
 
 Поле `label` у главы — **хранимое** слово из книги («Глава»), подпись для показа — `display_label`. В элементах

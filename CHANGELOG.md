@@ -6,6 +6,14 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-12
 
+### Hotfix: ручная серия портрета от вошедшего пользователя (`architecture/IMAGE_REFERENCES.md` §6.4)
+
+- `POST …/heroes/:heroId/image-refs/candidates` в проде (deploy-3e8ffb1) отдавал вошедшему пользователю 401
+  «no user for the command». Причина: маршрут читал `req.user.user_id`, а сессия `@animastor/auth` даёт `userId`.
+- Исправлено в `image-ref-routes`, `voice-routes` и `routes` (generate / cancel / stop). Последние два работали через
+  запасной вариант — владельца пространства, теперь команда записывается на вошедшего участника.
+- Тест использует настоящую форму сессии.
+
 ### Установщик: правило пина ComfyUI (D1) и задача «не обновлять ComfyUI платформы» (`04-planning/INSTALLER_ARCHITECTURE.md` §7.15, §13, §25)
 
 - Решение: пин ComfyUI (`pin` / `min_version` / `max_tested_version`) в install-манифест — **только вместе** с двумя

@@ -406,6 +406,10 @@ build_<book_id>/refs/images/<hero>/
 
 Ассистенту запись `image_ref` запрещена, как запись `voice.reference`. Его путь — правка `appearance`.
 
+Владелец команды серии — вошедший пользователь сессии: `req.user.userId`, форма `@animastor/auth`. Без
+пользователя — 401, запасного варианта «владелец пространства» у серии нет. До hotfix 12.12.2026 маршрут читал
+`user_id` и отдавал 401 любому вошедшему пользователю (`reports/2026-12-11/image-refs-stage1-release.md` F.1).
+
 Сверх таблицы (этап 1) хост отвечает на маршруты списка `image_refs[]`, которые уже вызывают web и Android:
 `POST …/image-refs` (multipart `file`, `kind`), `PATCH …/image-refs/:index` `{fields}`, `DELETE …/image-refs/:index`,
 `GET …/image-refs/:index/file` и `GET …/looks/:lookId/image`. `/affected` — этап 2 (без профиля `reference` кадры от

@@ -86,7 +86,8 @@ Reusable components in `frontends/app/src/lib/entityEditor.tsx`:
 - `EntityEditorDialog` — modal form, built from entity field schema.
 - `DeleteConfirmDialog` — confirmation dialog with dynamic entity text.
 
-`frontends/app/src/pages/EditPage.tsx`:
+`frontends/app/src/features/editor/hooks/useEntityDialogs.ts` (requests, state) and
+`features/editor/EditorDialogs.tsx` (dialogs), mounted by `pages/EditPage.tsx`:
 
 - Field schemas for three entities (`ENTITY_SCHEMAS` in `frontends/app/src/lib/entityEditor.tsx`)
   built from **current** editor JSON models (legacy demo data keys
@@ -131,7 +132,7 @@ in `frontends/app/src/app/icons.tsx`.
 Adding a new entity requires:
 
 1. backend: `kind` in `entity-crud-routes.cjs` (field schema for validation);
-2. web: field schema in `EditPage.tsx` (form is built automatically);
+2. web: field schema in `ENTITY_SCHEMAS`, request in `useEntityDialogs.ts` (form is built automatically);
 3. Android: entry in `entityFields` + strings.
 
 Separate dialogs/buttons per entity are not needed.

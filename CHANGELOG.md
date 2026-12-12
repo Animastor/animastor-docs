@@ -6,6 +6,15 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-12
 
+### Редактор web: `EditPage.tsx` разбит на части (`05-frontend/EDITOR_LAYOUT_V2.md` §12.1)
+
+Задача 3. Поведение, тексты, разметка и запросы не менялись; backend, Android и `@animastor/web-editor` не затронуты.
+Web `d0cbd23`, выложен 2026-12-12.
+
+- `pages/EditPage.tsx`: 2015 → 326 строк, только сборка экрана. Карусель, поля вкладок, таймлайн, диалоги и хуки — в
+  `features/editor/`; карта файлов — §12.1.
+- До переноса сняты снимки разметки и тел запросов (`pages/EditPage.split.test.tsx`); после переноса они те же.
+
 ### Ручная правка текста озвучки не затирается (`05-frontend/EDITOR_LAYOUT_V2.md` §6.6)
 
 Задача 13а. Backend `c4a48bc5`, пин `@animastor/editor` `^0.12.0` — `88ebcddd` (пакет опубликован 12.12.2026),

@@ -50,7 +50,7 @@ Tables/columns created by `backend/src/storage/postgres/schema.js` but never wri
 - `backend/src/runtime/reconciliation-engine.js` (1844 LOC): whole recovery subsystem. Cohesive; only split if watchdogs / mailbox replay / auto-fix evolve independently.
 - `backend/src/runtime/dispatch-engine.js` (1368 LOC): leases/quota/dispatch/finalize/cancel/metrics. Lease concerns already extracted to `lease-manager`; further splits optional.
 
-*Note:* do **not** split `playbackStore.ts` (1261) or `EditPage.tsx` (2148) for size alone — they are cohesive subsystems.
+*Note:* do **not** split `playbackStore.ts` (1261) for size alone — it is a cohesive subsystem. `EditPage.tsx` was split on 2026-12-12 for the editor redesign (`05-frontend/EDITOR_LAYOUT_V2.md` §12.1).
 
 ## 7. Two event journals — **Low**
 

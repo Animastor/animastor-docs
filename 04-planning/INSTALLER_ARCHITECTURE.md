@@ -1365,6 +1365,63 @@ passed an undeclared `nodeBin`. Since 0.2.17:
    The 0.2.16 wiring tests checked the source text only; that is why the
    ReferenceError reached a node.
 
+### 7.15 (planned) The installer never updates a platform ComfyUI by itself
+
+**Status: planned — not implemented.** Found 12.12.2026 on the image node (TIR,
+platform ComfyUI fork `rajsingh1-dev/ComfyUI@c4cfee7`, owner `foreign`):
+`install-state.json` held `decisions.comfyui_update: "yes"` although ComfyUI
+was never updated (`reports/2026-12-11/image-refs-stage1-release.md` E.6).
+
+**Today (installer 0.2.17) it is harmless:**
+
+- both image manifests have `runtime_requirements.comfyui.pin: null`,
+  `min_version: null` and `max_tested_version: null`;
+- the fork matches `known_working_reference`, so `checkComfyuiAgainst` returns
+  `installed` / `reference` and the `comfyui-update` step is a `noop`;
+- the `below_minimum` and `above_max_tested` branches live inside `if (pin)` and
+  are unreachable.
+
+**Why it becomes a defect as soon as a pin exists.** The chain:
+
+1. `yes` is written by `yesDecisions()` (every `--yes`) and by the
+   "cannot be determined — Review" branch (`cli.js`, where it means "continue as is").
+2. `REUSED_DECISION_KEYS` carries it into every later `install`, `doctor` and boot
+   (`doctor --yes`).
+3. With a pin plus `min_version`, a ComfyUI below the minimum turns the recorded
+   `yes` into `update_comfyui` (`install-plan.js`); the confirmation gate passes
+   with `confirmed: true`.
+4. `engine.js` runs `updateComfyUI` without a question, with no check of ComfyUI
+   ownership.
+
+Result: an unattended update of the platform's ComfyUI on a node reboot — exactly
+what the manifests' note forbids ("never auto-downgrade or auto-replace an
+existing ComfyUI").
+
+**Required changes** (task; numbering kept from the E.6 report):
+
+- **(в)** `--yes` never answers the ComfyUI update/downgrade:
+  - `yesDecisions()` leaves `comfyui_update` unset;
+  - `update_comfyui` / `downgrade_comfyui` happen only on an interactive answer
+    given in the same run;
+  - a recorded `yes`/`downgrade` is not reused (`REUSED_DECISION_KEYS` keeps only
+    `no` / `keep`);
+  - the "Review" branch records its own value (`continue`), not `yes`.
+- **(г)** the engine refuses `update_comfyui` / `downgrade_comfyui` when the
+  ComfyUI owner is `foreign` (a platform process, `comfy-owner.js`). The plan shows
+  the step as `blocked` with the reason and the manual command; the ComfyUI is left
+  as is.
+- Tests:
+  - `--yes` and boot with a below-minimum pin → no update;
+  - recorded `yes` from an older state → asked again (TTY) or blocked (boot);
+  - a foreign owner + an interactive "Yes" → blocked;
+  - a managed ComfyUI + an interactive "Yes" → updated, as today.
+
+**Rule (D1).** A ComfyUI pin (`pin`, `min_version` or `max_tested_version`) is
+added to an install manifest **only together with (в)+(г)**, in the same or a
+later installer release. A manifest with a ComfyUI pin is not served by the hub
+while the hub's installer lacks (в)+(г). Until then `runtime_requirements.comfyui`
+stays `pin: null` with `known_working_reference` only. See also §13 Version Policy.
+
 ### Hub Artifact Serving (`gpu-hub/gpu-hub.js`)
 
 | Endpoint | Purpose | Auth |
@@ -1660,6 +1717,15 @@ source of `required`.
 | Version < min | Prompt update; decline → abort |
 | Version > max_tested | Prompt: keep (at own risk) or downgrade (with consent + checkpoint) |
 | Unknown version | User must review |
+
+**Rule (D1, 12.12.2026):** a ComfyUI pin (`pin` / `min_version` /
+`max_tested_version`) enters an install manifest only together with §7.15
+(в)+(г):
+- `--yes` and recorded decisions never update or downgrade ComfyUI;
+- a platform (`foreign`) ComfyUI is never updated by the installer.
+
+Today all manifests have `pin: null`, so the "Version < min" and "Version >
+max_tested" rows are unreachable.
 
 ### ComfyUI Ownership Model
 
@@ -2131,6 +2197,7 @@ No real GPU, network, or downloads required for CI.
 | No NVIDIA driver management | Detection only, never installs | Design decision |
 | ComfyUI-Manager integration unclear | Not used as install channel | Open question |
 | Gated HF models require manual `HF_TOKEN` setup | User must set env var | `download-planner.js` |
+| A recorded or `--yes` `comfyui_update: "yes"` would update a platform ComfyUI once a ComfyUI pin exists | Unattended update on boot; harmless while `pin: null` | §7.15 (planned), `cli.js: yesDecisions/REUSED_DECISION_KEYS`, `engine.js: update_comfyui` |
 
 ### Open Questions (from original architecture draft, still relevant)
 

@@ -4,6 +4,19 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-12
+
+### Установщик: правило пина ComfyUI (D1) и задача «не обновлять ComfyUI платформы» (`04-planning/INSTALLER_ARCHITECTURE.md` §7.15, §13, §25)
+
+- Решение: пин ComfyUI (`pin` / `min_version` / `max_tested_version`) в install-манифест — **только вместе** с двумя
+  изменениями установщика. До этого `runtime_requirements.comfyui` остаётся `pin: null` с одним
+  `known_working_reference`. Изменения:
+  - (в) `--yes` и записанные решения не обновляют и не даунгрейдят ComfyUI;
+  - (г) движок не обновляет ComfyUI, если владелец `foreign` (платформа).
+- Задача (в)+(г) оформлена в §7.15, статус planned, код не менялся. Повод: на image-ноде 12.12 в `install-state.json`
+  записано `decisions.comfyui_update: "yes"`, хотя ComfyUI не обновлялся. Пока пина нет, эта запись безвредна.
+  Разбор — `reports/2026-12-11/image-refs-stage1-release.md` E.6.
+
 ## 2026-12-11
 
 ### Референсы изображений, этап 1: портреты обликов (`architecture/IMAGE_REFERENCES.md` §0, §6.4, §9.4; ветки `feat/image-refs-stage1`, влиты в main 11.12.2026)

@@ -506,9 +506,10 @@ ref)`, `listVoiceIds`, `voiceDesignDescription`, `cleanVoiceDescription`. Зад
   `source_timbre_sha256` — sha256 текста `voice.timbre` (UTF-8, без пробелов по краям) в этот момент. API героя отдаёт
   вычисляемое `voice.reference_outdated = true`, если текущий `timbre` даёт другой хэш (`isReferenceOutdated`
   порта); у референса без поля — `false`. **Только для `source: designed`** (решение владельца по шагу 4, §13
-  В21): загруженная запись делается не из текста тембра, поэтому `source_timbre_sha256` у неё не пишется и
-  `reference_outdated` всегда `false`. **Без автозапуска**: перегенерация — только явной командой «Создать
-  кандидатов».
+  В21): у загруженной записи `reference_outdated` всегда `false`. **С 12.12.2026** (решение владельца,
+  [`IMAGE_REFERENCES.md`](IMAGE_REFERENCES.md) §7.1): хэш берётся от текста, по которому создан **кандидат**, у диктора
+  это `timbre` + `manner`; у загруженной записи хранится текст на момент загрузки — для предупреждения. Устаревший
+  (`stale`) референс следующая команда аудио не использует и создаёт голос сама, как при его отсутствии.
 - **`verification_override`** (boolean, пишется только `true`; vbook-runtime ≥ 0.8.1, решение владельца 05.12):
   автоматическая сверка не прошла, человек закрепил кандидата явно («Использовать всё равно»); `verification` при
   этом `passed`. Подробно — `VOICE_REFERENCES.md` §5.4.
@@ -623,7 +624,8 @@ book = { manifest, book, bible, locations, behaviour, heroes[], hero_issues[], c
 первые 16 hex sha256 канонической сериализации героя (байты файла); `voice.reference_state` —
 `ok` | `missing` | `mismatch`; `image_refs[].state` и `looks[].image_ref.state` — `ok` | `missing` | `mismatch` |
 `outdated` (2026-12-11: у портрета есть `appearance_sha256`, а внешность облика другая; §5.3);
-`voice.reference_outdated` (§5.2).
+`voice.reference_outdated` (§5.2); с 2026-12-12 — `voice.reference_freshness` / `voice.reference_warning` и `freshness` /
+`warning` у портретов ([`IMAGE_REFERENCES.md`](IMAGE_REFERENCES.md) §7.1).
 
 Тело ошибки маршрутов героя — `{error: <код>, message, …подробности}` (та же форма, что у
 `unsupported_vbook_version`). Доступ — `requireBookAccess` на `/api/v1/book/:bookId`; `:heroId` проверяется стражем
@@ -1368,7 +1370,7 @@ rebase), правки `animastor-backend` и `animastor-web`; `animastor-deploy`
 
 | № | Вопрос (отчёт шага 3) | Ответ 18.11 | Где |
 |---|---|---|---|
-| В17 | Голос → audio: §8.2 (`timbre`, `manner`) или правило задачи референсных голосов | **audio — только при смене закреплённого референса.** При закреплении в `reference` пишется `source_timbre_sha256`; API отдаёт `voice.reference_outdated`, если текущий `timbre` другой. Без автозапуска | §5.1, §5.2, §8.2 |
+| В17 | Голос → audio: §8.2 (`timbre`, `manner`) или правило задачи референсных голосов | **audio — только при смене закреплённого референса.** При закреплении в `reference` пишется `source_timbre_sha256`; API отдаёт `voice.reference_outdated`, если текущий `timbre` другой. Без автозапуска. *(12.12.2026: устаревший референс не используется, следующая команда аудио создаёт новый — `IMAGE_REFERENCES.md` §7.1)* | §5.1, §5.2, §8.2 |
 | В18 | Резолвер в реестр инвалидации передаёт хост | **Принято** | §4a.5 |
 | В19 | Нечёткое сопоставление id участника в картинках | **Убрать в image и video**, только точный id; неизвестный id участника — предупреждение валидации книги; эталонные тесты шага 3 обновить с перечнем различий | §10.3, §12д, §12е |
 | В20 | Возможные дубликаты (журнал 2б) | **В `GET /book` как неблокирующие предупреждения** — выбрано `hero_issues` с `blocking: false`, код `possible_duplicate` (ADR §10.3 уже держит предупреждения там) | §10.3, §12е |
@@ -1377,7 +1379,7 @@ rebase), правки `animastor-backend` и `animastor-web`; `animastor-deploy`
 
 | № | Вопрос (отчёт шага 4) | Ответ 18.11 | Где |
 |---|---|---|---|
-| В21 | `source_timbre_sha256` и для загруженного образца? | **`reference_outdated` — только для `source: designed`** (`isReferenceOutdated`); у загруженного хэш не пишется | §5.2; `voice.js`, `voice-routes.js` |
+| В21 | `source_timbre_sha256` и для загруженного образца? | **`reference_outdated` — только для `source: designed`** (`isReferenceOutdated`); у загруженного хэш не пишется *(12.12.2026: пишется, только для предупреждения `reference_passport_changed`)* | §5.2; `voice.js`, `voice-routes.js` |
 | В22 | Анонимная запись получает 403 от свежего гостя | **401 без создания гостя**: анонимный запрос к `/api/v1/book/*` и прочим маршрутам записи; гость не заводится ни на каком маршруте | `AUTH_IMPLEMENTATION.md` §2a; `auth-context.js` |
 
 Решения владельца по вопросам шага 5 (18.11). Внесены в код шагом 6 (§12з).

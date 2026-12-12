@@ -6,6 +6,17 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-12
 
+### Ручная правка текста озвучки не затирается (`05-frontend/EDITOR_LAYOUT_V2.md` §6.6)
+
+Задача 13а. Backend `c4a48bc5` (`@animastor/editor` 0.12.0, **ещё не опубликован**), web `2a7df77` (**ещё не выложен**).
+
+- Правка `text` / `type`, добавление и удаление модуля больше не заменяют `audio.full_text`, исправленный вручную.
+  Неправленый (пустой или равный склейке модулей с точностью до пробелов) пересобирается, как раньше.
+- Ответы `PATCH …/scene`, `POST` / `DELETE …/units` — новое поле `full_text {state, rebuilt, in_sync}`; `GET /book` —
+  вычисляемое `scene.full_text_in_sync`.
+- Новая команда `POST …/scenes/:sceneId/full-text/rebuild`; web — «Пересобрать из модулей» с подтверждением.
+- Android — GAP, строка E8 в `ANDROID_WEB_PARITY.md`.
+
 ### Редактор web: единый черновик, одно «Сохранить» (`05-frontend/EDITOR_LAYOUT_V2.md` §6, §11)
 
 Задача 2. Раскладка (вкладки) и backend не менялись. Web `a0d6725`; Android — GAP до задачи 9.

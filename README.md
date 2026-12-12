@@ -67,6 +67,7 @@
 | [`PROGRESS_HANDOFF.md`](05-frontend/PROGRESS_HANDOFF.md) | **NEW.** GPU Progress: SSE client, monotonicity, stuck detection, poller (F1-F7 ✅) |
 | [`PLAYER_STATE.md`](05-frontend/PLAYER_STATE.md) | Player state after regeneration: soft refresh, `needsContentRefresh`, buildId |
 | [`PLAYER_STATE_MACHINE_DESIGN.md`](05-frontend/PLAYER_STATE_MACHINE_DESIGN.md) | **NEW.** Player state machine design: 7 states, single source of truth `selectedUnit` (T6) |
+| [`EDITOR_LAYOUT_V2.md`](05-frontend/EDITOR_LAYOUT_V2.md) | **NEW.** Редактор V2 — спецификация: кнопки вместо вкладок, быстрый блок, единый черновик, раскладки, план задач (код не написан) |
 | [`EDITOR_ENTITY_CRUD.md`](05-frontend/EDITOR_ENTITY_CRUD.md) | **NEW.** Editor: manual Add/Delete for characters/locations/voices (unified pattern, web + Android, reusable for Unit/Scene) |
 
 ---

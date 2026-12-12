@@ -1,5 +1,9 @@
 # Editor: Manual Entity Add/Delete
 
+> **Editor V2 (decided 2026-12-12, not implemented yet):** the floating "+" and the "−" inside tabs go away. Units and
+> scenes are added and deleted from the "⋮" menu of the current carousel card, chapters in the "Chapter" sheet — see
+> [`EDITOR_LAYOUT_V2.md`](EDITOR_LAYOUT_V2.md) §5, §9. The backend API below stays.
+
 A unified UI pattern for manually adding and deleting **characters, locations, and voices**
 on the "Editor" page — directly within existing selector tables.
 The pattern is designed for reuse when adding/deleting **Units** and **Scenes**.

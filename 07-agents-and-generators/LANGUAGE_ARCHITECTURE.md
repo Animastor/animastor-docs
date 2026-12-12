@@ -33,6 +33,9 @@ Only fields **not used in generation**:
 - `scene.title` (scene name)
 - `character.name`, `location.name` (including "in original language" from rules — already localization)
 - UI elements and labels
+- `character.aliases`, `character.notes`
+- `behaviour.profile` (baseline, quirks, reactions) — read by the editor and the assistant, not by the models
+  (owner's decision 2026-12-12)
 - other user descriptions not entering prompts
 
 These fields enter prompts only as **context** (e.g., `Title: ${scene.title}` in `stepCreateVisuals`) — safe: localized context models understand in any language.
@@ -46,7 +49,12 @@ All fields entering model prompts:
 - TTS instructions and descriptions (voice instruction) — with "Native <Lang> pronunciation" marker
 - character passports (`passport.*`: `appearance`, `clothes`, `video_tokens`)
 - location descriptions (`locations.json`) and `environment.*` values (`time`, `season`, `lighting`, `weather`, `mood`, `atmosphere`)
+- `voice.timbre`, `voice.manner`
+- `unit.state`, `behaviour.rules[].then.action`, `bible.render_rules.style`, `bible.country`, `bible.epoch`
 - any other fields entering model prompts
+
+The rule holds **whoever writes the field**: the import, the AI assistant, a person in the editor or the hero card.
+Nothing translates a field on its way to the model. How it is enforced — section 8.
 
 ### Never translated
 
@@ -223,3 +231,51 @@ On press, **no automatic translation is performed and nothing is saved**:
 - language architecture (sections 1–3) unchanged — translation lives outside data;
 - no separate translation service needed: AI agent already part of system;
 - potentially implementable on both backend (agent endpoint) and frontend (chat call).
+
+## 8. Enforcement: assistant, manual input, lint (2026-12-12)
+
+Reason: on 2026-12-12 the assistant rewrote a hero in Russian (`appearance`, `clothes`, `video_tokens`, `timbre`,
+`manner`) because its prompt did not carry the rule and nothing checked it.
+
+### The lint
+
+`@animastor/vbook-runtime` 0.11.1, `./prompt-lang-lint`. The only place that lists the model fields for code:
+
+| Field kind (`field`) | Where it is stored |
+|---|---|
+| `passport.appearance`, `.clothes`, `.video_tokens` | `heroes[].passport`, `heroes[].looks[].fields`, `scene.look_patch` |
+| `voice.timbre`, `voice.manner` | `heroes[].voice` |
+| `behaviour.action` | `rules[].then.action` of a hero and of `behaviour.json`, `unit.behaviour[].action` |
+| `image.prompt`, `.shot`, `.style`, `.lighting`, `.quality`, `.negative` | `unit.image`; also the scene values the prompt builders fall back to (`scene.visual`, `scene.style`, `negative`) |
+| `video.action` | `unit.video` |
+| `state` | `state` of a unit, a scene, a chapter |
+| `location.description`, `environment` | `locations.*`, `scene.location.environment` |
+| `bible.style`, `.country`, `.epoch` | `bible.render_rules.style`, `bible` |
+| `page.prompt` | `image.prompt`, `image.quality` of a page |
+
+- Not English = the text has a letter that is not Latin: `/(?!\p{Script=Latin})\p{L}/u`. Diacritics (é, ü) pass.
+  German or French text passes too: this is a script check, not a language detector.
+- Exception: in the prompt of a **page** the text in quotes is the inscription on the picture and is not checked. In the
+  prompt of a unit quotes are not an exception.
+- A new model field is added to this module together with the convention of section 6.
+
+### On reading the book — a warning
+
+Both loaders add `prompt_field_not_english` (`blocking: false`) to `hero_issues`: one per hero
+(`{hero_id, fields, count, findings: [{field, path, fragment}], message}`), and one of the book without `hero_id` for the
+fields outside the hero files. It covers manual input, the import and old books; nothing is changed or refused. The hero
+card shows the warning of its hero (web and Android); the book one is only in the API.
+
+### The assistant — a refusal
+
+1. The edit prompt and the description of `edit_book` list the English fields and the fields in the language of the book.
+   «Always reply in …» is about the text of the reply only.
+2. Before saving, the server runs the lint on the fields **the edit wrote** (an old Russian field does not block an
+   unrelated edit).
+3. Not English → nothing is saved and the model is asked once more, with the list of the fields. Not English again (or no
+   edit in the answer, an upstream error, less than 5 s left) → the edit is refused, the user sees the reason in the
+   interface language. Cloud providers and the connector alike.
+4. English → saved; the server adds to the reply «Описание для моделей генерации записано по-английски (внешность,
+   одежда, тембр голоса).» in the interface language (`lang` of the request; without it — by the user's message).
+
+Manual input in the hero card and the editor is **not** refused, only warned about.

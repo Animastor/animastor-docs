@@ -735,7 +735,9 @@ Dirty: внешность — по производному ключу `scene.re
   (`blocking: false`): `unknown_key`, `duplicate_rule_id`, `ambiguous_alias`, `narrator_missing`, а с шага 4 (решения
   18.11, §13 В19, В20) — `possible_duplicate` (`{hero_id, of, evidence}`) и `unknown_participant` (`{participant,
   scenes}`), с 01.12 (`vbook-runtime` 0.8.0) — `passport_situational` (`{hero_id, findings: [{field, fragment, match,
-  kind}]}`, §4 «Паспорт = постоянный облик»; считается на чтении, паспорт не меняет). Строка в журнале backend.
+  kind}]}`, §4 «Паспорт = постоянный облик»; считается на чтении, паспорт не меняет), с 12.12 (`vbook-runtime` 0.11.1) —
+  `prompt_field_not_english` (`{hero_id?, fields, count, findings: [{field, path, fragment}]}`: поле для моделей не на
+  английском, `07-agents-and-generators/LANGUAGE_ARCHITECTURE.md` §8; без `hero_id` — поля вне файлов героев). Строка в журнале backend.
 - **Файл не трогается**: не удаляется, не перезаписывается, не «чинится».
 - **Запись в этот id отклоняется**: создание героя с id битого файла и `PATCH` — 409 `hero_file_broken`. Выходы:
   `DELETE /heroes/:id?broken=1`, для имени, которое не id, — `DELETE /hero-files?file=<имя>` (§8.2), или исправление

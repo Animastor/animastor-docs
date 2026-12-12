@@ -325,3 +325,21 @@ Fronts render the reply text as is — no UI change (BACKEND-ONLY, see
 `ANDROID_WEB_PARITY.md` «Решения»). Tests: package `test/edit-honesty.test.js`
 (EH1–EH3), backend `tests/assistant-edit-honesty.test.js` (real host ports, a
 stub cloud model; 1 = the 19.11 replay).
+
+## 14. Language of the model fields — `@animastor/assistant` 0.7.0 (2026-12-12)
+
+Rule and field list — `07-agents-and-generators/LANGUAGE_ARCHITECTURE.md` §8. In the package:
+
+- `src/prompt-lang.cjs` — the rule for the prompt and the tool, the retry turn, the messages (ru / en).
+- The lint is the host's leg: `deps.promptLangLint` = `@animastor/vbook-runtime/prompt-lang-lint`, bound in
+  `backend.cjs`. Not injected → the language is not checked.
+- One language retry per turn, for every transport, the connector included (the «edit not called» retry of §13 stays
+  cloud-only). A turn that had the §13 retry may still have this one: at most three model calls.
+- While a retry is possible nothing of the turn is saved, other valid `edit_book` calls included; after the second
+  failure the valid calls are saved and the refused one is reported, as in §13.
+- `edit_outcome` values are unchanged: a refusal is `rejected`; its `tool_results[]` entry has
+  `code: 'prompt_field_not_english'` and `findings`.
+- «Changes applied», «Some changes were NOT applied» and «The book was NOT changed» follow the interface language; the
+  reasons of other refusals (path guard, validation) stay in English.
+- A `voice.timbre` written by the assistant gets `timbre_source: 'user'`, as in the hero card: the analysis does not
+  overwrite it.

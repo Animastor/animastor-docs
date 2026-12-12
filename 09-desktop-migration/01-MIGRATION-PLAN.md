@@ -218,6 +218,10 @@ Settings, workflows, developer tools and Library remain secondary routes. On des
 
 ## 5. Desktop Editor
 
+> **Superseded in part (2026-12-12)** by [`EDITOR_LAYOUT_V2.md`](../05-frontend/EDITOR_LAYOUT_V2.md): the inspector tabs
+> (§5.1, §5.5) become a vertical button rail, the prompts move to the quick block under the stage, and File and Navigator
+> start collapsed in the Editor. Not implemented yet.
+
 ### 5.1 Recommended editor composition
 
 Editor has its own layout because it is a production workspace, not a form page. At wide desktop it uses a two-column centre workspace:

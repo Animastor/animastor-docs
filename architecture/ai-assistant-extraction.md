@@ -343,3 +343,26 @@ Rule and field list — `07-agents-and-generators/LANGUAGE_ARCHITECTURE.md` §8.
   reasons of other refusals (path guard, validation) stay in English.
 - A `voice.timbre` written by the assistant gets `timbre_source: 'user'`, as in the hero card: the analysis does not
   overwrite it.
+
+## 15. Mode switch in one session, a locked book — `@animastor/assistant` 0.7.2 (2026-12-12)
+
+Normative history rules — `AI_ASSISTANT_HISTORY.md` §8; report
+`reports/2026-12-12/assistant-mode-switch.md`. Prod case: Conversation → Edit in the same session, the model repeated
+its old «switch to the Edit mode» answer word for word and never called the offered `edit_book`.
+
+- Every stored assistant message carries `mode` of its turn (success, failed turn, timeout). A pre-0.7.2 message has
+  none; the last turn mode is then `session.mode`.
+- When the turn mode differs from the history (the last turn, or any earlier assistant answer), both chat routes insert
+  a system note right before the last user message: Edit — the tool is available and must be used, the old «cannot
+  edit» answers are outdated; Conversation — the reverse; other modes — no tool. The note goes into the API messages
+  only, never into the stored history; the frontends stay unchanged.
+- A locked book (`manifest.locked: true`) is a separate reason: the system prompt, the note and the refusal name the
+  lock, not the mode (`MESSAGES[lang].locked`). In Conversation the prompt says to advise switching to Edit briefly
+  and not to paste the replacement texts in full.
+- A saved edit that touched a hero (`/heroes/<id>/…`, `…/look_patch/<id>/…`) names that hero's other model fields
+  that are still not English: `MESSAGES[lang].remaining` — «Ещё не на английском: … Перевести?» /
+  “Still not in English: … Translate?”. Fields the edit wrote are checked as before (§14).
+- New engine export `lintPromptLanguage(book)` over the injected `promptLangLint`.
+- Tests: backend `tests/assistant-mode-switch.test.js` (the switch note + tools, the non-streaming route with the
+  frontend `messages` array, the locked reason, the remaining-fields line, the reverse switch);
+  `packages/animastor-assistant/test/prompt-lang.test.js` updated for the new line.

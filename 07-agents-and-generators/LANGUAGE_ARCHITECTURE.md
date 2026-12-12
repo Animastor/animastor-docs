@@ -239,7 +239,7 @@ Reason: on 2026-12-12 the assistant rewrote a hero in Russian (`appearance`, `cl
 
 ### The lint
 
-`@animastor/vbook-runtime` 0.11.1, `./prompt-lang-lint`. The only place that lists the model fields for code:
+`@animastor/vbook-runtime` 0.11.2, `./prompt-lang-lint`. The only place that lists the model fields for code:
 
 | Field kind (`field`) | Where it is stored |
 |---|---|
@@ -255,8 +255,7 @@ Reason: on 2026-12-12 the assistant rewrote a hero in Russian (`appearance`, `cl
 
 - Not English = the text has a letter that is not Latin: `/(?!\p{Script=Latin})\p{L}/u`. Diacritics (é, ü) pass.
   German or French text passes too: this is a script check, not a language detector.
-- Exception: in the prompt of a **page** the text in quotes is the inscription on the picture and is not checked. In the
-  prompt of a unit quotes are not an exception.
+- Exception: text in quotes is an inscription on the picture and is not checked — in the prompt of a **page** and in `image.prompt` of a **unit** (a sign in the frame, `a sign "Аптека"`); the other `unit.image` fields have no exception.
 - A new model field is added to this module together with the convention of section 6.
 
 ### On reading the book — a warning

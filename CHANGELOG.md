@@ -28,6 +28,8 @@ All notable changes to Animastor are documented here.
   `behaviour.profile`, `name`, `aliases`, `notes`, заголовки и тексты — на языке книги (решение владельца).
 - **`@animastor/vbook-runtime` 0.11.1** (не опубликован): `./prompt-lang-lint` и предупреждение `hero_issues`
   `prompt_field_not_english` при чтении книги (`VBOOK_FORMAT_V4.md` §10.3). Исключение — надпись в кавычках в промпте страницы.
+- **`@animastor/vbook-runtime` 0.11.2** (не опубликован): кавычки — исключение и в `image.prompt` юнита (вывеска в кадре,
+  `a sign "Аптека"`), а не только в промпте страницы; русский текст вне кавычек по-прежнему предупреждение (`LANGUAGE_ARCHITECTURE.md` §8).
 - **`@animastor/assistant` 0.7.0** (вошёл в 0.7.1 вместе с историей чата, не опубликован, `architecture/ai-assistant-extraction.md` §14): список полей в
   промпте и в `edit_book`; не английский → один повтор модели → отказ без сохранения, причина на языке интерфейса; при
   успехе сервер сообщает, какие поля записаны по-английски. «Changes applied» локализовано. Тембр, заданный ассистентом,

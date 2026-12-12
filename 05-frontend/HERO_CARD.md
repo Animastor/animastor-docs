@@ -248,7 +248,7 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 
 Первая загруженная картинка получает `kind: "portrait"`, следующие — `other`.
 
-**Портреты обликов** (2026-12-11, [`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §9.4; блок карточки — этап 4):
+**Портреты обликов** (2026-12-11, [`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §9.4; блок карточки — §9.5, web и Android с 2026-12-12):
 у `image_refs[]` и `looks[].image_ref` есть вычисляемое `state` = `ok | missing | mismatch | outdated`; `outdated` —
 внешность облика изменили после создания портрета: «внешность изменена — создайте портрет заново» (ничего не
 перегенерируется само). Запись (`POST` / `PATCH` / `DELETE`) — только вошедший пользователь, 401 `login_required`.

@@ -6,6 +6,27 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-13
 
+### Редактор web: быстрый блок и чипы кадра как отдельные компоненты (`05-frontend/EDITOR_LAYOUT_V2.md` §4, §4.1, §4.2)
+
+Задача 6. Web `66535a1` (`10228ba`). К `EditPage` не подключены — это задача 7. Выкладки не было: в проде ничего не
+меняется. Backend, формат и Android не менялись.
+
+- `features/editor/quick/QuickBlock.tsx` — быстрый блок текущей единицы. Модуль: `image.prompt`, `video.action` (оба со
+  счётчиком `imagePromptMaxChars`, как в «Модуле») и план `image.shot`. Страница: «Текст на странице», «Текст озвучки»,
+  «Стиль», остальное (`audio.voice`, «Без озвучки», `image.prompt`, `hold_seconds`) под «Ещё». Поле свёрнуто в одну строку
+  с превью; тап раскрывает редактор, повторный тап или «Готово» сворачивает. Несохранённое отмечено точкой у поля.
+- Значения читаются и пишутся только через `draftStore` — ключи цели и поля те же, что у `UnitFields` и `PagePanel`; правка
+  в быстром блоке и во вкладке — одна правка.
+- `features/editor/quick/ShotPicker.tsx` — шесть планов с подписями ru/en, «Не задан»; в книгу пишется английский код.
+  Нестандартное значение показывается как есть отдельным выбранным пунктом и не затирается, пока его не сменят.
+- `features/editor/quick/FrameChips.tsx` — герои кадра по ключам `unit.state` (в порядке `scene.participants`, лишние
+  следом), без ключей — `scene.participants`: то же правило, что `resolveFrameParticipants` в backend. Аватар героя и имя,
+  нажатие — `onOpenHero(id)`; локация — `scene.location.id`, нажатие — `onOpenLocation(id)`. Герой или локация, которых
+  нет в книге, — чип с предупреждением. Чипы только открывают карточки.
+- В модель модуля добавлено поле `state` (`api/models.ts`); строки `quick_*`, `shot_*` — в `i18n.ts` (ru/en).
+- Тесты: `features/editor/quick/QuickBlock.test.tsx` (14) — свёрнуто/раскрыто, общий ключ с `UnitFields` и `PagePanel`,
+  счётчик, нестандартный план, герои из `state` и `participants`, нажатия чипов. Снимки `EditPage.split.test.tsx` не менялись.
+
 ### Редактор Android: единый черновик и одна «Сохранить» (`05-frontend/EDITOR_LAYOUT_V2.md` §6)
 
 Задача 9. Android `378dea0`, 0.7.5 (36). Паритет E1 закрыт. Раскладка с вкладками прежняя (задача 10), backend и web не менялись.

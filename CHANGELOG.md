@@ -23,7 +23,18 @@ Backend, формат и Android не менялись.
   инспектора.
 - Строки `rail_group_frame`, `rail_group_book`, `rail_unsaved` (ru/en). Снимки `EditPage.split.test.tsx` не менялись.
 
----
+### Редактор web: шторка через общие слои history (`05-frontend/EDITOR_LAYOUT_V2.md` §8)
+
+Задача 4б. Web `3ca99b0` (`d2cd07c`). К `EditPage` не подключена — это задача 7. Выкладки не было.
+Backend, формат и Android не менялись.
+
+- `BottomSheet` больше не ведёт свою запись history: открытие — `pushLayer({kind: 'sheet', id})`, закрытие кнопкой,
+  фоном, Escape и свайпом — `popLayer()`; шторка открыта, пока верхний слой — её запись.
+- «Назад» при шторке поверх экрана «Герои» закрывает сначала шторку, затем экран. `leaveLayers` при открытых экране
+  и шторке сразу возвращает на страницу редактора.
+- Две шторки подряд не путают записи: у каждой свой id и свой слой.
+- Тесты `BottomSheet.test.tsx` переведены на настоящий `historyLayers` и `installFakeHistory`; 4 из 11 падали на прежнем
+  коде. Снимки `EditPage.split.test.tsx` не менялись.
 
 ## 2026-12-12
 

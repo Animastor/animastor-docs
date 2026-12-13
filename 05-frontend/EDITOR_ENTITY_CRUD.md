@@ -92,7 +92,7 @@ Routes registered in `backend/src/routes/book-routes.cjs`
 
 ### События книги
 
-Код — backend `dbf4c451` (задача 13г); на прод — с ближайшим выпуском образа. Правила фронта — `EDITOR_LAYOUT_V2.md`
+Код — backend `dbf4c451` (задача 13г); на проде с 2026-12-13, образ `deploy-630e804`. Правила фронта — `EDITOR_LAYOUT_V2.md`
 §6.3.
 
 Каждая запись книги объявляет себя через Redis pub/sub (`animastor:book-events:<book_id>`): маршруты редактора, модули,

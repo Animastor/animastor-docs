@@ -19,8 +19,8 @@ All notable changes to Animastor are documented here.
 
 ### Редактор: правка с другого устройства видна без перезагрузки (`05-frontend/EDITOR_LAYOUT_V2.md` §6.3, `EDITOR_ENTITY_CRUD.md`)
 
-Задача 13г. Backend `dbf4c451`, web `3088633`, android `bf24d80`, 0.8.6 (43), nginx `aa220d5`. Выложены APK и web
-(вместе с задачей 7д, решение владельца); остальное — backend → nginx. До них подписка молча выключается.
+Задача 13г. Backend `dbf4c451`, web `3088633`, android `bf24d80`, 0.8.6 (43), nginx `aa220d5`. На проде с
+2026-12-13: backend — образ `deploy-630e804` (digest `7bef0010…`), web — в составе `d9abb5b`.
 
 - Каждая запись книги объявляет себя: `GET /book/:id/events` (SSE), запасной `GET /book/:id/version`. Redis pub/sub —
   только для временного, его сбой запись не ломает.
@@ -29,7 +29,7 @@ All notable changes to Animastor are documented here.
 
 ### Backend: поля сцены вместе с `unit_id` → 400 `scene_fields_in_unit` (`05-frontend/EDITOR_ENTITY_CRUD.md`)
 
-Задача 13б. Backend `dbf4c451`, `@animastor/editor` 0.14.0 — ждёт публикации и выпуска образа.
+Задача 13б. Backend `dbf4c451`, `@animastor/editor` 0.14.0; на проде с 2026-12-13, образ `deploy-630e804`.
 
 - Такой `PATCH` сцены больше не портит модуль, а отвергается целиком.
 - **APK 0.7.3 и старше перестанут сохранять правки «Сцены» и «Аудио»** — раньше эти правки молча терялись. Нужно

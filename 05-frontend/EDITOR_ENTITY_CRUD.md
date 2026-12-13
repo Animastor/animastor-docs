@@ -1,6 +1,7 @@
 # Editor: Manual Entity Add/Delete
 
-> **Editor V2 (decided 2026-12-12, not implemented yet):** the floating "+" and the "−" inside tabs go away. Units and
+> **Editor V2 (decided 2026-12-12; web — done 2026-12-13, `28c48f4`; Android — tasks 10–12):** the tabs, the
+> floating "+" and the "−" inside tabs are gone; what is said about them below is true for Android only. Units and
 > scenes are added and deleted from the "⋮" menu of the current carousel card, chapters in the "Chapter" sheet — see
 > [`EDITOR_LAYOUT_V2.md`](EDITOR_LAYOUT_V2.md) §5, §9. The backend API below stays.
 

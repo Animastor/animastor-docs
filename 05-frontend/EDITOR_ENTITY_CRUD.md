@@ -65,6 +65,31 @@ Routes registered in `backend/src/routes/book-routes.cjs`
 - DELETE: entire JSON object removed; when collection is empty, file is
   deleted normally (`saveBookBundle` behavior).
 
+### `rev` и `if_rev` (сцена, страница, локация)
+
+С `@animastor/editor` 0.13.0 (задача 13в; правила фронта — `EDITOR_LAYOUT_V2.md` §6.3).
+
+- `rev` — целое в самом объекте файла книги; нет в файле — 0. Формат книги не меняется: поле необязательное, старые книги
+  не переписываются.
+- Растёт на 1 при каждой записи, которая **изменила** содержимое: `PATCH` сцены, модуля, страницы, локации,
+  `POST` / `DELETE …/units`, `full-text/rebuild`, пересборка титула, назначение облика, `PUT /book`, правка ассистента.
+  Запись тех же значений `rev` не меняет и ничего не делает устаревшим. `rev` из тела запроса не учитывается.
+- Название главы идёт через адрес сцены и её `rev` не трогает.
+- `GET /book` отдаёт `rev` у каждой сцены, страницы и локации.
+
+| Запрос | Чей `rev` |
+|---|---|
+| `PATCH /book/:id/scene/:ch/:sc` с `unit_id` и без | сцены |
+| `PATCH /book/:id/pages/:pageId` | страницы |
+| `PATCH /book/:id/locations/:locationId` | локации |
+
+- Тело принимает необязательный `if_rev` (целое ≥ 0, иначе 400 `bad_request`). Нет или `null` → запись без проверки:
+  старые APK работают как раньше.
+- Совпал → 200, в ответе новый `rev`. Он же — в ответах `POST` / `DELETE …/units` и `full-text/rebuild`.
+- Не совпал → 409, ничего не записано: `{ "error": "rev_conflict", "code": "rev_conflict", "message", "rev", "current" }`.
+  `current` — сохранённые поля цели: модуль при `unit_id`, сцена без `units`, страница, локация.
+- У героя `rev` другой — хэш файла, строка, не хранится (`architecture/VBOOK_FORMAT_V4.md` §8.2).
+
 ### ID Generation
 
 `backend/src/utils/entity-id.js` — **reuses the existing** transliteration

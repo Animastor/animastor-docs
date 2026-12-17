@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-17
 
-### Референсы изображений, этап 2: профиль книги `reference` (в main с 2026-12-17, не выкачен)
+### Референсы изображений, этап 2: профиль книги `reference` (в проде с 2026-12-17: backend `0e73baa6`, gpu-hub v0.4.11)
 
 `architecture/IMAGE_REFERENCES.md` §0 (Р14), §3–§7, §9.9; `05-frontend/HERO_CARD.md` §6; `architecture/VBOOK_FORMAT_V4.md` §5.3;
 `architecture/ORCHESTRATION_V2.md`; `architecture/ANDROID_WEB_PARITY.md`.

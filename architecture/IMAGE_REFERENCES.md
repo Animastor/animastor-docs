@@ -971,7 +971,7 @@ animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
 | `@animastor/editor` 0.15.0 | состояние `outfit_refs` на чтении, удаление вместе с обликом |
 | backend | профиль и режим книги, `reference-frame.js`, серии A и A-waist, автозакрепление, API §6.4, метаданные кадра |
 | Узел `animastor-image-ref` 0.3.0 | `kind: full_body`, зубы, ступни, SFace |
-| Установщик 0.2.18 | манифест `image/qwen-image-edit` `2026.12.17-r5`: SFace, `img-qwen-edit-*`, узел 0.3.0 |
+| Установщик 0.2.19 | манифест `image/qwen-image-edit` `2026.12.17-r6`: SFace, `img-qwen-edit-*`, узел 0.3.0; коммиты Hugging Face и замер L40S — из r5 |
 
 - Workflow: `img-qwen-edit-quality`, `img-qwen-edit-draft` (кадры), `img-qwen-edit-outfit` (A), `img-qwen-image-portrait` (портрет, без изменений).
   Assembly-профиль `image/qwen-image-edit` использует skill профиля `qwen-image`: отдельный не понадобился.

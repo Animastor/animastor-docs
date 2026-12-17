@@ -482,6 +482,27 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
 (решение 23, `@animastor/player` 0.4.0; клиент читает отсутствие как 0). Удалены `total_chunks`, `audio_ready_real`,
 `scope_audio_ready_real`, `cover_iu_total` / `cover_iu_ready`.
 
+### 4.6 Состояния картинок — `GET /api/v1/book/:bookId/image-states`
+
+Для карусели редактора (§8): одним запросом — состояние и версия картинки каждого модуля и страницы. Доступ — как у
+остальных `GET /book/:bookId/…`, `Cache-Control: no-store`. На проде с 2026-12-17 (backend `44c228b9`, образ `deploy-44c228b`).
+
+```json
+{ "book_id": "ba_1", "build_id": "build_ba_1", "items": [
+  { "gen_chapter_id": "_pages", "gen_scene_id": "pg-54dedf4e", "units": { "page": { "state": "ready", "version": "dca5337c540f0aee" } } },
+  { "gen_chapter_id": "ch-1", "gen_scene_id": "sc-1", "units": {
+    "iu-0a0a0a0a": { "state": "stale", "version": "dd489735717cc7d5" },
+    "iu-0b0b0b0b": { "state": "pending", "version": null } } } ] }
+```
+
+- `items` — сцены и страницы в порядке генерации (`playback_order`); страница — пара `_pages` / `page_id`, модуль `page`.
+  Элемент без картинок — `units: {}`.
+- Источник — та же готовность (§1), только слой `image`: аудио и видео не считаются. Путей и имён файлов в ответе нет.
+- `state`: `ready`; `stale` — картинка есть, данные кадра с тех пор изменились (или генерация её не принимала); `missing` —
+  принята для текущих данных, файла нет; `pending` — картинки нет. Устаревшая запись без файла — тоже `pending`.
+- `version` — версия файла на диске, и у `stale` тоже; файла нет → `null`. В очереди плеера и сторибоарде `version` / `?v=` прежние.
+- `404` — книги нет; `503 image_states_unavailable` — состояние сейчас не прочитать (PG недоступен).
+
 ## 5. Прогресс генерации (`GET /generate/progress`, `/generate/stream`)
 
 - `commands[].labels.chapter_label` / `scene_label` — подписи из того же хелпера (язык книги). Скоуп-страница:
@@ -548,6 +569,7 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
 | Карусель, стрелки, зум | соседние элементы ленты; переход страница ↔ сцена в обе стороны |
 | Rail (десктоп web) | отрезок ленты: сцена и страницы прямо перед ней |
 | Картинка страницы | `GET /scene/:book/_pages/:page_id/image` (§4.2), и карточка, и зум; `404` → «Не сгенерировано». URL при перегенерации не меняется — ревалидация по `ETag` |
+| Устаревшая картинка (web, 2026-12-17) | состояния и версии — `GET /book/:id/image-states` (§4.6), один запрос на книгу; `stale` → картинка приглушена, «Устарело»; адреса картинок и превью несут `&v=<version>`, поэтому новый кадр виден сразу. Вид и моменты перечитывания — [`EDITOR_LAYOUT_V2.md`](EDITOR_LAYOUT_V2.md) §7.5. Android — GAP |
 | Панель | **решение отменено 2026-12-12**, см. ниже. Web — с 2026-12-13 по редактору V2; Android до задачи 10: вместо вкладок — поля страницы (§3); на обложке ещё «Удалить обложку», на титуле главы — «Пересобрать титул» (глава — `chapter_id` элемента `playback_order`) |
 | Таймлайн | `GET /scene/:book/_pages/:page_id/waveform`, озвучка целиком, без маркеров и сброса; `audio: null` или файла нет → скрыт. `/timings` для страницы не запрашивается |
 | Плеер | `seekToPosition("_pages", page_id, 0)` — та же перемотка, что из Навигатора; страница вне очереди (`mode: none`) движок не трогает |

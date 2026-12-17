@@ -246,7 +246,7 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 | `GET /image-refs/affected?look=` | сколько готовых кадров и видео устарело с текущими рефами: `{affected_count, frames, scenes: [{scene_id, unit_ids, …}]}` |
 
 Поля списка сверх прежних: `kind`, `check_marks`, `marks[]` (`side`, `side_clear`), `clothes`, `clothes_empty`, `portrait_ready`,
-`stale_reasons` (`outfit_changed` \| `portrait_changed`); у кандидата — `waist_name`, `check.teeth`, `check.feet_in_frame`, `check.similarity`
+`stale_reasons` (`outfit_changed` \| `portrait_changed`); у кандидата — `waist_name`, `check.teeth` (только данные, в выборе не участвует), `check.feet_in_frame`, `check.similarity`
 (0–1, только для сравнения двух кандидатов, порога нет).
 
 Что важно экрану:

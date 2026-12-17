@@ -6,9 +6,10 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-17
 
-### Web: профиль картинок книги и «Одежда» облика (`05-frontend/HERO_CARD.md` §6 «Экран рефа A»)
+### Web и Android: профиль картинок книги и «Одежда» облика (`05-frontend/HERO_CARD.md` §6 «Экран рефа A»)
 
-Код — web `feat/image-profile-ui` `12a45d8`, не влито и не выложено. Backend не менялся. Android — открытый GAP в `ANDROID_WEB_PARITY.md`.
+Код — ветки `feat/image-profile-ui`: web `bf34a2c`, Android `3def841` (0.8.9 (46)), не влито и не выложено. Backend не менялся.
+Статус этапа 4 — `architecture/IMAGE_REFERENCES.md` §3.5, §9.5; паритет — `ANDROID_WEB_PARITY.md`.
 
 ### Референсы изображений, этап 2: профиль книги `reference` (в проде с 2026-12-17: backend `0e73baa6`, gpu-hub v0.4.11)
 

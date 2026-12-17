@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-17
 
-### Установщик: работающий воркер больше не числится отсутствующим при двух профилях (`04-planning/INSTALLER_ARCHITECTURE.md`, resolver)
+### Установщик 0.2.18: воркер при двух профилях и sha256 после `curl` (`04-planning/INSTALLER_ARCHITECTURE.md`, §7.14 и resolver)
 
 Код — ветка `fix/installer-worker-missing` (backend). На ноды попадёт со следующим выпуском установщика (npm) и gpu-hub.
 
@@ -15,6 +15,8 @@ All notable changes to Animastor are documented here.
 - Стало: у профилей одного типа один воркер и одна запись. Если файлов или ключа правда нет, он по-прежнему это покажет, один раз.
 - `animastor plan` ошибался так же, даже с одним профилем; исправлен.
 - Профили разных типов на одной ноде (audio + image) не менялись.
+- Установка через `curl | bash` записывает sha256 бандла хаба, как самообновление. Теперь `doctor` и `boot` заметят бандл,
+  пересобранный под той же версией (новые манифесты), и на нодах, поставленных через `curl`. Ноды с 0.2.17 и ниже возьмут 0.2.18 сами.
 
 ### Манифесты image: файлы моделей закреплены на коммитах Hugging Face (`04-planning/INSTALLER_ARCHITECTURE.md`, Download Safety)
 

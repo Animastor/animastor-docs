@@ -8,7 +8,8 @@ All notable changes to Animastor are documented here.
 
 ### Редактор: устаревшие кадры видны в карусели (`05-frontend/VBOOK_V5_API.md` §4.6, §8; `05-frontend/EDITOR_LAYOUT_V2.md` §7.5)
 
-Код — ветки `feat/editor-image-states` в backend и web, в `main` не влиты, на проде нет. Отчёт — `reports/2026-12-17/editor-image-states.md`.
+Код — backend `44c228b9`, web `7588226`. На проде с 2026-12-17: образ `deploy-44c228b` (digest `c78f0735…`, deploy `7f73beb`), затем web.
+Отчёты — `reports/2026-12-17/editor-image-states.md`, `editor-image-states-release.md`.
 
 - Новый маршрут `GET /api/v1/book/:bookId/image-states`: состояние и версия картинки каждого модуля и страницы, только слой
   `image` той же готовности. `version` есть и у устаревшей картинки; для плеера смысл `version` прежний.

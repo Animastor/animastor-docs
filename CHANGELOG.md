@@ -8,7 +8,7 @@ All notable changes to Animastor are documented here.
 
 ### Android: устаревшие кадры видны в карусели (`05-frontend/EDITOR_LAYOUT_V2.md` §7.5)
 
-Код — android `33eb163`, 0.8.8 (45), ветка `feat/editor-image-states`: в `main` не влита, APK не выложен. Backend и web не менялись.
+Код — android `2552cf2`, 0.8.8 (45), APK выложен 2026-12-17. Backend и web не менялись. Отчёт — `reports/2026-12-17/editor-image-states-android.md`.
 
 - Как на web: картинка приглушена, «Устарело» у соседней карточки, «Модуль N · устарело» у текущей, в зуме — только подпись.
 - Исправлено: картинка модуля хранилась на устройстве без версии, и после перегенерации карусель и зум показывали старую.
@@ -24,7 +24,7 @@ All notable changes to Animastor are documented here.
 - Web: устаревший кадр приглушён и подписан «Устарело» в карусели, на холсте и в ленте, в зуме — только подпись. После
   перегенерации картинка обновляется сразу (`&v=<version>`). Генерация сама не запускается.
 - Превью: если старое превью дописалось уже после приёма нового кадра, оно пересобирается.
-- Android — GAP (`architecture/ANDROID_WEB_PARITY.md`).
+- Android — запись выше.
 
 ### Установщик 0.2.18: воркер при двух профилях и sha256 после `curl` (`04-planning/INSTALLER_ARCHITECTURE.md`, §7.14 и resolver)
 

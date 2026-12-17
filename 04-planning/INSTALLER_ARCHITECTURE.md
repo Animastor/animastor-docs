@@ -1786,6 +1786,13 @@ never heal.
 - Size verification (±5% tolerance) when checksum unavailable
 - Atomic publish: `.part` → final only after full verification
 - Checksum mismatch → delete + fail step (never continue with corrupt model)
+- **Pin the Hugging Face commit, not `main`**, for a file with a sha256. A repository may replace a file under the same
+  name: on 2026-10-29 unsloth did it with `qwen-image-2512-Q4_K_M.gguf`, so a clean install with `revision: main` would download
+  the new file and fail the checksum. Both image manifests are pinned since 2026.12.17 (a test enforces it). `video/ltx-2.3`
+  still uses `main`: its files matched on 2026-12-17, the pin is not done yet.
+- Known gap: a **present** file over 1 GiB is checked by size with the ±5% tolerance, so another build of the same
+  quant (the new 2512 file differs by 0.4%) or a file cut by a few percent passes as `size-verified`. Making it
+  `incompatible` would fail `doctor` on working nodes; not decided.
 
 **Source:** `engine/downloader.js: verifyFile()`, `downloadArtifact()`
 

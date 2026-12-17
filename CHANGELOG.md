@@ -20,7 +20,8 @@ All notable changes to Animastor are documented here.
 
 ### Установщик 0.2.18: воркер при двух профилях и sha256 после `curl` (`04-planning/INSTALLER_ARCHITECTURE.md`, §7.14 и resolver)
 
-Код — backend `3f3f079b`, npm `@animastor/installer@0.2.18`. На ноды попадёт с выпуском gpu-hub v0.4.10.
+Код — backend `3f3f079b`, npm `@animastor/installer@0.2.18`. gpu-hub **v0.4.10** (digest `990394f1…`,
+hub `c3544e0`, deploy `f8eefea`) выкачен 2026-12-17 16:23Z.
 
 - Было: на ноде с `image/qwen-image` и `image/qwen-image-edit` каждый `doctor` писал «Missing: Animastor worker (image)» и
   «Install Animastor worker bundle (image)» по два раза и ставил 0 файлов. Тип воркера определялся только для одного профиля.
@@ -39,7 +40,7 @@ All notable changes to Animastor are documented here.
   и остановилась на sha256. Модель не меняется: закреплён прежний файл.
 - Ноды, где модели уже стоят, ничего не перекачивают.
 - Версия установщика прежняя (0.2.17), поэтому нода, поставленная через `curl` и ни разу не обновлявшаяся с хаба сама, `doctor`ом новые манифесты не получит:
-  нужен повторный `curl | bash`. Известный пробел, код не менялся (`INSTALLER_ARCHITECTURE.md`, сверка с хабом, п. 3).
+  нужен повторный `curl | bash`. Исправлено в 0.2.18 (запись выше).
 
 ### Референсы изображений: параметры Edit-2511, негатив и приметы (`architecture/IMAGE_REFERENCES.md` §0, §2.2, §3.1, §3.5, §4.2, §8, §9.8, §10, §11)
 

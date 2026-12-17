@@ -1323,6 +1323,9 @@ never asked the hub about that installer.
    than the local one → never a downgrade; an installed worker bundle behind
    the hub → reported and refreshed by `preflightSelfUpdate`/the engine, not by
    a second installer download.
+   **Known gap (2026-12-17):** only the self-update itself writes `self_update`; an install through `curl | bash` does not.
+   Without that record a hub bundle rebuilt at the same version is not noticed, so such a node keeps its old manifests
+   until `curl | bash` is run again or a newer installer version is released.
 4. **Adoption.** `GET <hub>/installer/bundle` is downloaded to a temp dir,
    verified against the published sha256 (a mismatch refuses the download), and
    unpacked; `management.persistInstaller` replaces the persistent copy

@@ -6,6 +6,17 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-17
 
+### Редактор: устаревшие кадры видны в карусели (`05-frontend/VBOOK_V5_API.md` §4.6, §8; `05-frontend/EDITOR_LAYOUT_V2.md` §7.5)
+
+Код — ветки `feat/editor-image-states` в backend и web, в `main` не влиты, на проде нет. Отчёт — `reports/2026-12-17/editor-image-states.md`.
+
+- Новый маршрут `GET /api/v1/book/:bookId/image-states`: состояние и версия картинки каждого модуля и страницы, только слой
+  `image` той же готовности. `version` есть и у устаревшей картинки; для плеера смысл `version` прежний.
+- Web: устаревший кадр приглушён и подписан «Устарело» в карусели, на холсте и в ленте, в зуме — только подпись. После
+  перегенерации картинка обновляется сразу (`&v=<version>`). Генерация сама не запускается.
+- Превью: если старое превью дописалось уже после приёма нового кадра, оно пересобирается.
+- Android — GAP (`architecture/ANDROID_WEB_PARITY.md`).
+
 ### Манифесты image: файлы моделей закреплены на коммитах Hugging Face (`04-planning/INSTALLER_ARCHITECTURE.md`, Download Safety)
 
 Код — backend `47511f76`. gpu-hub **v0.4.8** (digest `be1ef592…`, hub `1a507c7`, deploy `991bc8f`) выкачен 2026-12-17 08:22Z, отдаёт обе новые ревизии.

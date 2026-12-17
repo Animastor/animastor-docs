@@ -502,6 +502,12 @@ created only when a secret is genuinely absent. The CLI additionally skips the
 prompt when `worker.hasEnvKey()` finds the token in `.env`; a REJECTED key is
 replaced only through `animastor doctor --new-key`.
 
+**One worker entry per worker type (2026-12-17).** Profiles of one type (`image/qwen-image` + `image/qwen-image-edit`)
+share the node's single worker. `probeEnvironment()` takes the worker type from the manifests when they all agree, and the
+resolver merges their worker entries into one: the entry that needs the most, with `profiles` naming all of them.
+Before, the type was set for a single profile only, so `doctor` on a two-profile node listed a running worker as Missing,
+twice, and deployed 0 files. Profiles of different types still get one entry each.
+
 **Only `/home` survives a node restart.** The `animastor` command is linked
 into `~/.local/bin` **also under root** (no more `/usr/local/bin`) and
 `management.ensurePathEntry()` appends an idempotent PATH block to `~/.bashrc`

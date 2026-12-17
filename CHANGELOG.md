@@ -6,6 +6,16 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-17
 
+### Установщик: работающий воркер больше не числится отсутствующим при двух профилях (`04-planning/INSTALLER_ARCHITECTURE.md`, resolver)
+
+Код — ветка `fix/installer-worker-missing` (backend). На ноды попадёт со следующим выпуском установщика (npm) и gpu-hub.
+
+- Было: на ноде с `image/qwen-image` и `image/qwen-image-edit` каждый `doctor` писал «Missing: Animastor worker (image)» и
+  «Install Animastor worker bundle (image)» по два раза и ставил 0 файлов. Тип воркера определялся только для одного профиля.
+- Стало: у профилей одного типа один воркер и одна запись. Если файлов или ключа правда нет, он по-прежнему это покажет, один раз.
+- `animastor plan` ошибался так же, даже с одним профилем; исправлен.
+- Профили разных типов на одной ноде (audio + image) не менялись.
+
 ### Манифесты image: файлы моделей закреплены на коммитах Hugging Face (`04-planning/INSTALLER_ARCHITECTURE.md`, Download Safety)
 
 Код — backend `47511f76`. gpu-hub **v0.4.8** (digest `be1ef592…`, hub `1a507c7`, deploy `991bc8f`) выкачен 2026-12-17 08:22Z, отдаёт обе новые ревизии.

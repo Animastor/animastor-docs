@@ -233,7 +233,7 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 | `POST /image-refs/auto-reset` | `{look}` — «Создать заново»: снимает сломанный портрет (`missing` / `mismatch`), обнуляет счёт серий; `{saved, unpinned, reset_at}` |
 | `GET /image-refs/file/:name` | файл кандидата |
 
-**Реф облика A** (2026-12-17, в main, не выкачено; [`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §3.5, §6.4).
+**Реф облика A** (2026-12-17, в проде: backend, API; [`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §3.5, §6.4).
 Экранов ещё нет. Портрет и A — два вида кандидатов одного облика; без `kind` все маршруты работают с портретом, как раньше.
 
 | Маршрут | Что |

@@ -485,7 +485,7 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
 ### 4.6 Состояния картинок — `GET /api/v1/book/:bookId/image-states`
 
 Для карусели редактора (§8): одним запросом — состояние и версия картинки каждого модуля и страницы. Доступ — как у
-остальных `GET /book/:bookId/…`, `Cache-Control: no-store`. С ветки `feat/editor-image-states` (2026-12-17), на проде пока нет.
+остальных `GET /book/:bookId/…`, `Cache-Control: no-store`. На проде с 2026-12-17 (backend `44c228b9`, образ `deploy-44c228b`).
 
 ```json
 { "book_id": "ba_1", "build_id": "build_ba_1", "items": [

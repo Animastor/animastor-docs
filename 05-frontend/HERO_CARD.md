@@ -233,6 +233,31 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
 | `POST /image-refs/auto-reset` | `{look}` — «Создать заново»: снимает сломанный портрет (`missing` / `mismatch`), обнуляет счёт серий; `{saved, unpinned, reset_at}` |
 | `GET /image-refs/file/:name` | файл кандидата |
 
+**Реф облика A** (2026-12-17, ветка `feat/image-refs-stage2`, не выкачено; [`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §3.5, §6.4).
+Экранов ещё нет. Портрет и A — два вида кандидатов одного облика; без `kind` все маршруты работают с портретом, как раньше.
+
+| Маршрут | Что |
+|---|---|
+| `GET /looks/:lookId/image-refs` | всё для карточки облика одним ответом: `{look, portrait: {…}, outfit: {…}, check_marks, marks}`; `portrait` и `outfit` — той же формы, что список кандидатов |
+| `GET /looks/:lookId/outfit?variant=full` \| `waist` | файл закреплённого A или его обрезки по пояс; нет — 404 |
+| `GET` / `POST /image-refs/candidates` | `kind=full_body` (в query / в теле) — кандидаты и ручная серия A, всегда два. 409 `image_reference_portrait_required`: сначала нужен годный портрет |
+| `POST /image-refs/reference` | `{look, candidate_id}` — вид берётся из id (`auto-a…`, `m-a…` — A). 409 `candidate_without_waist`: у кандидата не нашли лицо, обрезать нечего |
+| `DELETE /image-refs/reference?look=&kind=` · `POST /image-refs/auto-reset` `{look, kind}` | снять · «Создать заново» |
+| `GET /image-refs/affected?look=` | сколько готовых кадров и видео устарело с текущими рефами: `{affected_count, frames, scenes: [{scene_id, unit_ids, …}]}` |
+
+Поля списка сверх прежних: `kind`, `check_marks`, `marks[]` (`side`, `side_clear`), `clothes`, `clothes_empty`, `portrait_ready`,
+`stale_reasons` (`outfit_changed` \| `portrait_changed`); у кандидата — `waist_name`, `check.teeth`, `check.feet_in_frame`, `check.similarity`
+(0–1, только для сравнения двух кандидатов, порога нет).
+
+Что важно экрану:
+
+- `check_marks: true` → «Проверьте приметы»: в описании есть родинка, шрам и т. п. с одной стороны, а модель сторону путает.
+  `side_clear: false` → в тексте неясно, чья это сторона; предложить `her left` / `his left`.
+- `clothes_empty: true` → предупредить до создания A: одежда будет случайной.
+- 409 `reference_locked` приходит, только если реф закрепил человек. Закреплённый кодом (`reference_origin: auto`) можно перегенерировать
+  сразу.
+- Замена рефа ничего не запускает: показать `affected_count` и предложить команду картинок.
+
 `name` — имя файла кандидата `<id>.wav` (у закреплённого референса — то же имя: `voice.reference.file` =
 `voices/<hero>/<name>`).
 

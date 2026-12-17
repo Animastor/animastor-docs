@@ -531,8 +531,13 @@ ref)`, `listVoiceIds`, `voiceDesignDescription`, `cleanVoiceDescription`. Зад
 `sha256` обязателен; `kind` — `portrait` | `full_body` | `other`; `source` — `generated` | `uploaded`; `locked`.
 Портрет карточки — первый элемент с `kind: "portrait"`, иначе первый элемент. В генерацию картинок `image_refs` пока
 не идут; v4 фиксирует только место хранения.
-Использование в генерации (профиль книги `reference`, автосоздание портретов, `look.image_ref`) — решено, не
-реализовано: [`IMAGE_REFERENCES.md`](IMAGE_REFERENCES.md) (Accepted 10.12.2026).
+Использование в генерации — профиль книги `reference` ([`IMAGE_REFERENCES.md`](IMAGE_REFERENCES.md)); в профиле `passport` рефы в кадр не
+идут.
+
+**`outfit_refs`** (2026-12-17, `@animastor/vbook-runtime` 0.13.0, не опубликован) — реф облика в одежде: объект `{<id облика>: ref}`, ключ базового
+облика — `base`. Форма `ref` как у `image_refs[]`, `kind` всегда `full_body`, дополнительно обязательны для свежести `outfit_sha256` (внешность и
+одежда облика) и `portrait_sha256` (портрет, из которого сделан), и `waist: {file, sha256}` — обрезка по пояс. Вычисляемые на чтении
+`state`, `freshness`, `warning` в файл не пишутся. Удаление облика убирает и его запись. Пример — IMAGE_REFERENCES §6.2.
 
 Дополнительно (2026-12-11, `@animastor/vbook-runtime` 0.11.0, IMAGE_REFERENCES §6.2): `origin` (`auto`),
 `auto_verdict` (`approved` | `review`, только при `origin: auto`), `appearance_sha256` (64 hex — внешность, из которой

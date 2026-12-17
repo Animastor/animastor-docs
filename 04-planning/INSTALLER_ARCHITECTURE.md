@@ -502,6 +502,12 @@ created only when a secret is genuinely absent. The CLI additionally skips the
 prompt when `worker.hasEnvKey()` finds the token in `.env`; a REJECTED key is
 replaced only through `animastor doctor --new-key`.
 
+**One worker entry per worker type (2026-12-17).** Profiles of one type (`image/qwen-image` + `image/qwen-image-edit`)
+share the node's single worker. `probeEnvironment()` takes the worker type from the manifests when they all agree, and the
+resolver merges their worker entries into one: the entry that needs the most, with `profiles` naming all of them.
+Before, the type was set for a single profile only, so `doctor` on a two-profile node listed a running worker as Missing,
+twice, and deployed 0 files. Profiles of different types still get one entry each.
+
 **Only `/home` survives a node restart.** The `animastor` command is linked
 into `~/.local/bin` **also under root** (no more `/usr/local/bin`) and
 `management.ensurePathEntry()` appends an idempotent PATH block to `~/.bashrc`
@@ -1323,9 +1329,10 @@ never asked the hub about that installer.
    than the local one → never a downgrade; an installed worker bundle behind
    the hub → reported and refreshed by `preflightSelfUpdate`/the engine, not by
    a second installer download.
-   **Known gap (2026-12-17):** only the self-update itself writes `self_update`; an install through `curl | bash` does not.
-   Without that record a hub bundle rebuilt at the same version is not noticed, so such a node keeps its old manifests
-   until `curl | bash` is run again or a newer installer version is released.
+   Since 0.2.18 `curl | bash` writes `self_update` too (`recordInstalledBundle`): the hub's script leaves the verified
+   archive next to the unpacked installer, and its sha256 is recorded once the persistent copy is this version. Before,
+   only the self-update wrote it, so a node installed with `curl` kept its old manifests (n-c0ff8487, 2026-12-17).
+   An installer started from npm or a checkout has no archive and records nothing.
 4. **Adoption.** `GET <hub>/installer/bundle` is downloaded to a temp dir,
    verified against the published sha256 (a mismatch refuses the download), and
    unpacked; `management.persistInstaller` replaces the persistent copy

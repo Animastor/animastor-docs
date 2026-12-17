@@ -18,6 +18,18 @@ All notable changes to Animastor are documented here.
 - Превью: если старое превью дописалось уже после приёма нового кадра, оно пересобирается.
 - Android — GAP (`architecture/ANDROID_WEB_PARITY.md`).
 
+### Установщик 0.2.18: воркер при двух профилях и sha256 после `curl` (`04-planning/INSTALLER_ARCHITECTURE.md`, §7.14 и resolver)
+
+Код — backend `3f3f079b`, npm `@animastor/installer@0.2.18`. На ноды попадёт с выпуском gpu-hub v0.4.10.
+
+- Было: на ноде с `image/qwen-image` и `image/qwen-image-edit` каждый `doctor` писал «Missing: Animastor worker (image)» и
+  «Install Animastor worker bundle (image)» по два раза и ставил 0 файлов. Тип воркера определялся только для одного профиля.
+- Стало: у профилей одного типа один воркер и одна запись. Если файлов или ключа правда нет, он по-прежнему это покажет, один раз.
+- `animastor plan` ошибался так же, даже с одним профилем; исправлен.
+- Профили разных типов на одной ноде (audio + image) не менялись.
+- Установка через `curl | bash` записывает sha256 бандла хаба, как самообновление. Теперь `doctor` и `boot` заметят бандл,
+  пересобранный под той же версией (новые манифесты), и на нодах, поставленных через `curl`. Ноды с 0.2.17 и ниже возьмут 0.2.18 сами.
+
 ### Манифесты image: файлы моделей закреплены на коммитах Hugging Face (`04-planning/INSTALLER_ARCHITECTURE.md`, Download Safety)
 
 Код — backend `47511f76`. gpu-hub **v0.4.8** (digest `be1ef592…`, hub `1a507c7`, deploy `991bc8f`) выкачен 2026-12-17 08:22Z, отдаёт обе новые ревизии.

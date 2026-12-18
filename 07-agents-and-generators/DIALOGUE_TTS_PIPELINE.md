@@ -75,6 +75,18 @@ ComfyUI / GPU Hub:
 
   Punctuation (commas, dashes) preserved — it carries prosodic information and affects timing calculations.
 
+- **Dash line with the remark inside (2026-12-18, `splitDashDialogue`):** «— Что это? — спросил Юра. —
+  Похоже на обрыв.» Pattern A/B need `audio.text` to be the bare speech and cannot place a remark between
+  two parts of the line. `splitDashDialogue(unit.text)` reads the boundaries from the verbatim text: ` — `
+  after `, . ! ? …`; after a speech part the next part is the remark only when it starts with a lowercase
+  letter; after a remark comes speech. A dash between plain words («История — сложная наука») stays in the
+  speech; a trailing comma of a speech part is dropped. Segments: speech → `dialogue` of `audio.speaker`,
+  remark → `narration` (padded < 40 chars). Used when Pattern A/B gives `''` (the model wrote the whole
+  paragraph into `audio.text` — book «За пределами алгоритмов», all 4 lines of chapter 1 were voiced by the
+  hero with the remark), `null` with an `audio.text` whose words are all words of the speech parts, or when
+  the line has 2+ speech parts. Otherwise Pattern A/B as before. Tests: `tests/audio-segments.test.js`
+  «dash dialogue».
+
 - **Fallback (word-boundary guard):** If `audio.text` matches inside another word (substring collision, e.g., "da" inside "dala"), or `indexOf` doesn't find match (AI inconsistency), or `audio.text` consists only of opener characters — `extractNarrationFromDialogueUnit()` returns `null`. Entire `unit.text` goes to narrator (narration segment). Safer than character saying wrong text.
 
 - **Multilingual:** Opener marker normalization (`—`, `"`, `«`, `„`, `'`) covers 🇷🇺 Russian, 🇬🇧 English, 🇫🇷 French, 🇩🇪 German, 🇪🇸 Spanish and others.

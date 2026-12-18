@@ -86,6 +86,14 @@ bootstrapWithAgent():
 
 **Output format:** `{ locations: [{ id, name, type, description }] }`
 
+**Physical spaces only (2026-12-18, book «За пределами алгоритмов»):** a location is a space a camera
+could stand in. Networks («глобальные сети»), cyberspace, an era, a society are not locations (no scene
+referenced `global_networks`); `abstract` is only a dream or vision shown as a space. `description`,
+`mood`, `atmosphere` say only what the text gives: no hedges («likely present day or near future»,
+«unspecified season») and no copied example mood («tense and secretive»). Code guard:
+`backend/src/utils/location-hedges.js` (pipeline-runner) drops hedged description clauses and hedged
+environment values before the location enters the registry.
+
 ### Step 3: Create Scenes
 
 **Purpose:** Split text into logical scenes with participants, location, environment, time. Also handles title, location.id, and environment-override (checking scene against global location template).
@@ -172,6 +180,10 @@ fills fallback at prompt assembly. Differing fields written to
 
 **Output format:** `{ units: [{ text, type }] }`
 
+**`audio.text` of a dialogue unit (2026-12-18):** only the spoken words — the author's remark
+(«— спросил Юра») is not part of it; `unit.text` keeps the paragraph. The TTS side does not rely on it:
+`buildSegments` splits a dash line by its punctuation (`DIALOGUE_TTS_PIPELINE.md`).
+
 ### Step 5: Create Visuals
 
 **Purpose:** Add visual prompts (shot type, prompt text, video action) to each IU.
@@ -183,7 +195,19 @@ fills fallback at prompt assembly. Differing fields written to
 - **`character_anchors` removed** — character positions written directly into
   `visual.prompt`, no separate field.
 
-**Output format:** `{ units: [{ text, type, image: { shot, prompt }, video: { action } }] }`
+**Output format:** `{ units: [{ text, type, image: { shot, prompt, negative }, video: { action }, state }] }`
+
+**Rules of 2026-12-18 (book «За пределами алгоритмов»):**
+- **No `image.style` from the agent.** The style of every unit is the book's —
+  `bible.render_rules.style` through `resolveVisualStyle` (a stored `unit.image.style` still wins:
+  a person's edit). Before: «cinematic sci-fi» in the prologue, «cinematic» in chapter 1 of one book.
+  Reconcile and polish keep the stored style, never the model's.
+- **`image.negative` = visible things only** («crowd», «bright daylight»), never an abstract word;
+  `sanitizeNegative` (pipeline-steps) drops the abstract single words the model still writes
+  («silence», «wonder», «awe»).
+- **A non-dialogue unit is read by the narrator:** no «<id> speaking» / «explains» in `image.prompt` or
+  `video.action` (also `storyboard_polish.md`, `video_action_polish.md`); retold speech shows its subject
+  or the listener; adjacent units are not one frame with another emotion word.
 
 **Responsibility split:**
 - `image.prompt` — static composition (who where, how arranged)

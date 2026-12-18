@@ -6,6 +6,32 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### Качество разбора книги («За пределами алгоритмов», ветка `fix/algorithms-parse-quality`)
+
+Разбор книги `za_predelami_algoritmov_1797607563264` (VBook v5, импорт 18.12). Книга на проде не тронута; владелец
+переимпортирует TXT после выкатки. Отчёт — `reports/2026-12-18/algorithms-parse-quality.md`.
+
+- **Ремарка в реплике — диктору** (backend `b5cbfa21`). Модель записала в `audio.text` весь абзац
+  («— Что это…? — спросил Юра. — Похоже…»), и герой читал ремарку: Pattern A/B (`extractNarrationFromDialogueUnit`,
+  июль, `36ce1f6b`) работают только с «голой» репликой и не знали ремарки между двумя частями реплики.
+  `splitDashDialogue` делит строку с тире по пунктуации `unit.text`; `units.md`: `audio.text` — только слова героя.
+  `07-agents-and-generators/DIALOGUE_TTS_PIPELINE.md`.
+- **Нет юнитов по одной фразе** (`ee72208e`): после `splitLongUnits` соседние фрагменты одного типа (не диалог)
+  сливаются, пока один < 6 с, а пара ≤ 20 с (`MIN_UNIT_DURATION_SEC`). `06-workflows/UNIT_SPLIT_POST_STEP.md`.
+- **Кадры диктора без «X speaking»**, **один стиль книги** (агент не пишет `image.style`, стиль — `bible.render_rules.style`),
+  **negative — только видимое** (`sanitizeNegative`) (`ee72208e`). `07-agents-and-generators/AGENTS.md` шаг 5.
+- **Локации — только физические места**, без оговорок «likely…» и выдуманного настроения (`474860ec`,
+  `utils/location-hedges.js`). `AGENTS.md` шаг 2.
+- **Паспорт:** правила `appearance_search.md` / `characters.md` — `clothes_quote` (своя фраза об одежде), устройство на
+  теле (полоска интерфейса) — во внешность и `video_tokens` (`28844094`); пример диктора нейтральный.
+  `architecture/VBOOK_FORMAT_V4.md` (провенанс, диктор).
+- **Пакеты — ветка `fix/algorithms-parse-packages` (`56293db7`), не влита:** `@animastor/ai-analysis` 0.5.1 —
+  `provenance.clothes` по `clothes_quote`; `@animastor/vbook-runtime` 0.14.1 — нейтральный голос диктора по
+  умолчанию (было «slightly melancholic … philosophical tone» для каждой русской книги). Нужны публикация в npm и
+  обновление `backend/package-lock.json` (`tests/packages-published.test.js`).
+- Формат v5 не менялся (`unit.image.style` остаётся необязательным полем, правка человека по-прежнему главнее).
+  Обложка с темой книги — только предложение (отчёт, п. 7).
+
 ### Панель «Надпись» страницы (ветки `feat/page-text-panel`, web и Android; не влиты)
 
 - Быстрый блок страницы (обложка, титулы, эпиграф), после «Стиль»: шрифт (8 шрифтов набора OFL), насыщенность, курсив,

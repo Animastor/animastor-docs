@@ -20,6 +20,7 @@ All notable changes to Animastor are documented here.
   причина — `image_refs_text` в прогрессе (`05-frontend/VBOOK_V5_API.md` §5).
 - Кадр по тексту за неимением узла — состояние `no_reference` + `reason` в `image-states` (§4.6), не `stale`; `missing` перерисовывает
   его только при наличии узла. Фронты: GAP обеих платформ (`ANDROID_WEB_PARITY.md`), `05-frontend/HERO_CARD.md` §6.
+- Узел пропал или отозван: кадры, нарисованные по рефам, остаются `ready` и по тексту не перерисовываются (§8.1).
 
 ### Выпуск: профиль картинок книги и «Одежда» облика
 

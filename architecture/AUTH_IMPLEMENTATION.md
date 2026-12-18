@@ -215,6 +215,27 @@ book list. Dev books still belong to the seeded developer workspace.
   logged in → username + Personal workspace + Sign out. Minimal dialog,
   existing `.modal` design tokens (en+ru i18n).
 
+### Приглашение ко входу (401) — правила (2026-12-18)
+
+401 вне `/auth/*` открывает окно входа (`loginPrompt`). Правила, чтобы окно не открывалось пачкой
+(Android 0.8.12, `fix/auth-dialog-loop`; web — GAP, `ANDROID_WEB_PARITY.md`):
+
+1. **Одно окно на приложение.** Пока форма входа или панель аккаунта на экране, новое не создаётся
+   (Android `SingleWindow` в `AuthDialog`).
+2. **«Отмена» = «не сейчас».** Форма закрыта без входа (Отмена, Назад, тап вне окна) — автоматические
+   приглашения не открываются, пока пользователь не сделает явное действие, которому нужен вход
+   (кнопка аккаунта — открывает окно всегда; генерация, VBook, импорт, экспорт/скачивание, новая книга)
+   или не сменит экран, либо не войдёт (Android `AuthStore.dismissedWithoutLogin` / `noteUserAction`).
+3. **Фоновые чтения не зовут вход.** 401 на GET, которые клиент делает сам, окна не открывает:
+   `/book/:id/{events,version,image-states}` (редактор) и опросы Генератора
+   `/book/:id/{generate/progress,generate/stream,progress-stream,agent-status,status,assets-state,layer-config}`.
+   Запись по тем же путям (`POST /generate`, `PUT /layer-config`, `POST /bootstrap`) и чтения по действию
+   пользователя (`GET /book/:id`, `/download`, `GET /workers` экрана «Мои воркеры») — приглашают.
+   `GET /worker/counts` анониму отвечает 200, в список не входит.
+4. **401 опроса — не сетевая ошибка.** Опрос не повторяется ретраями: встаёт на паузу до входа, на месте
+   прогресса — «Войдите, чтобы видеть книгу и ход генерации» (ключ `gen_login_required`). Без открытой
+   книги прогресс не опрашивается.
+
 ## 5. Known follow-ups (next stages, by design)
 
 1. Anonymous/temporary workspaces + "Keep my workspace" conversion

@@ -504,7 +504,7 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
   референсов, рядом `reason: "no_reference_worker"` ([`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §8.1). Это не
   `stale`: показывать как обычную картинку, можно с пометкой. Неизвестное фронту состояние — как `ready`. Web и Android
   (`feat/image-refs-auto-ui`, 2026-12-18) показывают `no_reference` без приглушения с плашкой «без референса» / «Модуль N · без
-  референса» (не «Устарело»); подсказка — «Кадр нарисован по тексту: нет ноды с Edit-2511».
+  референса» (не «Устарело»); подсказка — «Нарисован по описанию героя, без референса».
 - `version` — версия файла на диске, и у `stale` тоже; файла нет → `null`. В очереди плеера и сторибоарде `version` / `?v=` прежние.
 - `404` — книги нет; `503 image_states_unavailable` — состояние сейчас не прочитать (PG недоступен).
 
@@ -521,8 +521,8 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
   (`reference_broken` | `auto_exhausted` | `auto_failed` | `clothes_empty`); `commands[].image_path` — `null` или
   `{image_profile: "passport", reason: "no_reference_worker"}`, если команда рисовала по тексту за неимением узла
   ([`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §5.4, §8.1; 2026-12-18, не выкачено). Фронты (`feat/image-refs-auto-ui`):
-  в строке «Изображения» — «По тексту: имя — причина» по каждому `image_refs_text`, в настройках слоя и Генераторе — «Путь книги: по
-  референсам» / «Путь книги: по тексту: нет ноды с Edit-2511» по `image_path_reason`.
+  в строке «Изображения» — «По тексту: имя — причина» по каждому `image_refs_text`, в настройках слоя и Генераторе — «Картинки
+  рисуются по референсам героев» / «Картинки рисуются по описанию: нет подходящего GPU-сервера» по `image_path_reason`.
 
 ## 6. Ломающие изменения для текущих web и android
 

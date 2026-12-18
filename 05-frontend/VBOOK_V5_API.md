@@ -500,6 +500,9 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
 - Источник — та же готовность (§1), только слой `image`: аудио и видео не считаются. Путей и имён файлов в ответе нет.
 - `state`: `ready`; `stale` — картинка есть, данные кадра с тех пор изменились (или генерация её не принимала); `missing` —
   принята для текущих данных, файла нет; `pending` — картинки нет. Устаревшая запись без файла — тоже `pending`.
+  `no_reference` (с 2026-12-18, ветка `feat/image-refs-auto`, не выкачено) — картинка нарисована по тексту за неимением узла для
+  референсов, рядом `reason: "no_reference_worker"` ([`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §8.1). Это не
+  `stale`: показывать как обычную картинку, можно с пометкой. Неизвестное фронту состояние — как `ready`.
 - `version` — версия файла на диске, и у `stale` тоже; файла нет → `null`. В очереди плеера и сторибоарде `version` / `?v=` прежние.
 - `404` — книги нет; `503 image_states_unavailable` — состояние сейчас не прочитать (PG недоступен).
 
@@ -512,6 +515,10 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
 - `commands[].by_layer[layer].items = { scenes: { done, total }, pages: { done, total } }` — сцены и страницы
   раздельно (книга из 12 сцен и 10 страниц — «сцены 12, страницы 10», а не «22 аудио»). Прежние `ready` / `total` /
   `percent` — по заданиям, как раньше.
+- `commands[].image_refs_text = [{hero_id, look, name, reason}]` — герои, нарисованные в кадрах команды по тексту
+  (`reference_broken` | `auto_exhausted` | `auto_failed` | `clothes_empty`); `commands[].image_path` — `null` или
+  `{image_profile: "passport", reason: "no_reference_worker"}`, если команда рисовала по тексту за неимением узла
+  ([`IMAGE_REFERENCES.md`](../architecture/IMAGE_REFERENCES.md) §5.4, §8.1; 2026-12-18, не выкачено).
 
 ## 6. Ломающие изменения для текущих web и android
 

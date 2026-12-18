@@ -6,6 +6,21 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### Референсы картинок автоматически во всех книгах (ветки `feat/image-refs-auto`, не влиты, не выкачены)
+
+Решение владельца 18.12.2026: Р1 и Р4 изменены — `architecture/IMAGE_REFERENCES.md` §0, §2, §5.1, §5.4, §8.1, §9.10. Отчёт —
+`reports/2026-12-18/image-refs-auto.md`.
+
+- Переключателя профиля нет; путь книги фактический: `reference`, если в линиях книги есть зарегистрированный воркер, хоть раз
+  сообщивший `image/qwen-image-edit` (офлайн тоже); иначе по тексту, `no_reference_worker`. `PUT layer-config` с `image_profile` —
+  принимается и игнорируется; `GET` — фактический путь и `image_path_reason`. Режим `quality` / `draft` — как было.
+- Воркер 3.1.0 и gpu-hub v0.4.12: профили установки в claim и beacon; `workers.capabilities.profiles` / `profiles_seen`;
+  кадр по референсам — только воркеру с профилем (`input.requires_profile`, `@animastor/orchestration` 2.4.0).
+- 409 `image_reference_required` / `image_reference_auto_exhausted` в команде нет: герой без рефа — по тексту, кадр не пропускается;
+  причина — `image_refs_text` в прогрессе (`05-frontend/VBOOK_V5_API.md` §5).
+- Кадр по тексту за неимением узла — состояние `no_reference` + `reason` в `image-states` (§4.6), не `stale`; `missing` перерисовывает
+  его только при наличии узла. Фронты: GAP обеих платформ (`ANDROID_WEB_PARITY.md`), `05-frontend/HERO_CARD.md` §6.
+
 ### Выпуск: профиль картинок книги и «Одежда» облика
 
 - Ветки `feat/image-profile-ui` влиты в main: web `d34f819`, Android `38c70fe` (0.8.9 (46)), docs. Web выложен; APK собран

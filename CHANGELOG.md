@@ -6,6 +6,16 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### Окно входа в web: «не сейчас» и фоновые GET (ветка `fix/auth-login-prompt`, паритет с Android 0.8.12)
+
+- `architecture/AUTH_IMPLEMENTATION.md` §4 «Приглашение ко входу» — теперь и для web: `isLoginRequired(path, status, method)` +
+  `isBackgroundRequest` (те же GET, что Android), «не сейчас» после закрытия окна без входа (кнопка, Esc, клик мимо) до явного
+  действия или входа, пауза опроса Генератора при 401 со строкой `gen_login_required` (ru/en).
+- `ANDROID_WEB_PARITY.md`: GAP «Приглашение ко входу» → **FIXED** (обе платформы). Поправка к записи Android-задачи: в web уже
+  были фоновыми `version` и `image-states` (флаг `quiet`), не опросы Генератора.
+- Web `70c3990` (merge `081c21a`), выложен 18.12.2026 (`deploy-web.sh`, бандл `index-BR7YPfyY.js`); vitest 1100/1100, `tsc` OK.
+  Пакеты `@animastor/*` не менялись. Отчёт — `reports/2026-12-18/web-auth-login-prompt.md`.
+
 ### Окно входа не открывается пачкой (ветка `fix/auth-dialog-loop`, Android 0.8.12 (49))
 
 - Симптом (Android, неавторизованный, экран «Генератор»): окно входа мигало и открывалось снова, «Отмена» его не закрывала.
@@ -16,7 +26,7 @@ All notable changes to Animastor are documented here.
   новая книга, смена экрана) или входа; фоновые GET Генератора вход не зовут; опрос Генератора при 401 встаёт на паузу до входа
   и показывает «Войдите, чтобы видеть книгу и ход генерации» в строке сводки.
 - Android `140e65f` (merge `a5715fa`), 0.8.12 (49), APK выложен 18.12.2026 (`version.json` 0.8.12 (49), sha256 `48689bce…e9a8`);
-  `testDebugUnitTest` 628/0. Web — GAP (`ANDROID_WEB_PARITY.md`, «Открытые GAP»). Отчёт — `reports/2026-12-18/android-auth-dialog-loop.md`.
+  `testDebugUnitTest` 628/0. Web — сделано в тот же день (запись выше, `fix/auth-login-prompt`). Отчёт — `reports/2026-12-18/android-auth-dialog-loop.md`.
 
 ### «Проверьте ступни» у рефа A (ветка `feat/hero-check-feet`, web и Android)
 

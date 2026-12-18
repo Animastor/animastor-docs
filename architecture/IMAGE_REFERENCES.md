@@ -730,7 +730,8 @@ build_<book_id>/refs/images/<hero>/
   **даже офлайн**: задачи его ждут. «Нет узла» — не «не в сети».
 - **Нет ни одного такого воркера** → путь книги `passport`, причина `no_reference_worker`: кадры рисуются по тексту прежним
   workflow `img-qwen-image`, `gen_parts[unit] = {image_profile: 'passport', image_path: 'text', reason}`, прогресс команды
-  `image_path: {image_profile: 'passport', reason}`. Ручная серия кандидатов из карточки — 409 `no_reference_worker`.
+  `image_path: {image_profile: 'passport', reason}`. Ручная серия кандидатов из карточки — 409 `no_reference_worker` («Нет подходящего
+  GPU-сервера для референсов. Кадры рисуются по описанию.»).
 - **Состояние «без референса»**: такой кадр в `GET …/image-states` — `state: 'no_reference'`, `reason: 'no_reference_worker'`
   (не `stale`; `VBOOK_V5_API.md` §4.6). Команда `missing` перерисовывает его, только когда узел есть; без узла — пропускает,
   GPU не тратится. Готовность сцены для плеера — `ready`. Изменился текст кадра — `stale`, как обычно (сверка с хэшем
@@ -1041,7 +1042,7 @@ animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
   убраны из выбора портрета (§5.2).
 - Не проверено: кадры с массовкой (В14), другие герои и книги (В13).
 
-### 9.10 Референсы во всех книгах: что сделано (18.12.2026, ветки `feat/image-refs-auto`, не влиты, не выкачены)
+### 9.10 Референсы во всех книгах: что сделано (18.12.2026, ветки `feat/image-refs-auto` и `feat/image-refs-auto-ui`, не влиты, не выкачены)
 
 Отчёт: `reports/2026-12-18/image-refs-auto.md`. Решение владельца 18.12.2026: Р1, Р4 (§2, §5.4, §8.1).
 
@@ -1051,6 +1052,7 @@ animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
 | gpu-hub v0.4.12 | `profiles` в claim и beacon backend; пин воркера в `artifacts.lock.json` — после merge воркера |
 | `@animastor/orchestration` 2.4.0 | claim по `input.requires_profile` (не опубликован; backend пока на `file:`) |
 | backend | фактический путь книги, `capabilities.profiles` / `profiles_seen`, герои по тексту вместо 409, `no_reference` в `image-states`, причины в прогрессе |
+| web и Android (`feat/image-refs-auto-ui`) | Настройки: без выбора профиля, режим «Качество / Черновик», строка «Картинки рисуются по референсам героев» / «Картинки рисуются по описанию: нет подходящего GPU-сервера». Генератор: та же строка и «По тексту: имя — причина» по `image_refs_text`. Карусель: `no_reference` — «без референса», не «Устарело» и без приглушения; подсказка «Нарисован по описанию героя, без референса». 409 `no_reference_worker` — «Нет подходящего GPU-сервера для референсов. Кадры рисуются по описанию.». Карточка героя: зум портрета, кандидатов, рефа одежды и его кандидатов; «Создаётся» с тремя точками у пустого кандидата; пульс иконки Генератора во время серии из карточки (по `command_id` и `GET /generate/progress`). Web `7fac6c2` (vitest 1071/0, tsc OK), Android `742bbe7` 0.8.10 (47) (`testDebugUnitTest` 614/0, `./apk-build.sh release` OK); общая фикстура `imageProfile.fixture.json` |
 
 - Обновление ноды: установщик 0.2.20 подхватывает новый бандл воркера той же версии установщика self-update'ом
   `installer-content` (sha256 установщика на хабе ≠ записанного) — если sha256 записан (self-update с 0.2.16, `curl` с 0.2.18).

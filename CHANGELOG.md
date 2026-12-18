@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
-### Текст страниц типографики — наложением (ветка `feat/page-text-overlay`, backend `a1ed5afa`, не влито)
+### Текст страниц типографики — наложением (ветка `feat/page-text-overlay`, backend `7e7bb2aa`, не влито)
 
 - Решение владельца 18.12.2026 (ответы на §11 разведки `reports/2026-12-18/typography-overlay-recon.md`). Модель
   картинок рисует только фон страницы с пустым местом под надпись. Backend накладывает текст (sharp + Pango) шрифтом из

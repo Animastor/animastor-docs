@@ -6,6 +6,20 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### Панель «Надпись» страницы (ветки `feat/page-text-panel`, web и Android; не влиты)
+
+- Быстрый блок страницы (обложка, титулы, эпиграф), после «Стиль»: шрифт (8 шрифтов набора OFL), насыщенность, курсив,
+  размер («Авто» или 0,02–0,2 высоты), зона, выравнивание, цвет («Авто» или `#rrggbb`), эффект, «Сбросить надпись»
+  (`text_layer: null`) и режим текста «По профилю» / «Поверх» / «Моделью» (`text_rendering`). Подсказки: смена зоны и
+  режима перерисовывает фон.
+- Панель — вне черновика: каждая правка сразу `PATCH /pages/:pageId` только с изменённым полем (частичный `text_layer`,
+  `if_rev`), затем перечитывание книги и `image-states` (web — новый `?v=`, Android — ревалидация по `ETag`). Слой и
+  умолчания — только с сервера; ошибка `invalid_page_field` показывает поле (`text_layer.<поле>`) и сообщение. API не менялся.
+- `05-frontend/EDITOR_LAYOUT_V2.md` §4, `architecture/VBOOK_FORMAT_V5.md` §8; `ANDROID_WEB_PARITY.md`: GAP «Надпись» → **FIXED**.
+  Общая фикстура `pageTextLayer.fixture.json`, ключи `page_text_*` (ru/en, 38).
+- Web `c2855e9` (vitest 1106/1106, `tsc` OK); Android `fa5dba5`, 0.8.13 (50), `testDebugUnitTest` 635/0, подписанный
+  release APK собран, не выложен. С живым backend и на устройстве не проверено. Отчёт — `reports/2026-12-18/page-text-panel.md`.
+
 ### Окно входа в web: «не сейчас» и фоновые GET (ветка `fix/auth-login-prompt`, паритет с Android 0.8.12)
 
 - `architecture/AUTH_IMPLEMENTATION.md` §4 «Приглашение ко входу» — теперь и для web: `isLoginRequired(path, status, method)` +

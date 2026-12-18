@@ -218,14 +218,16 @@ book list. Dev books still belong to the seeded developer workspace.
 ### Приглашение ко входу (401) — правила (2026-12-18)
 
 401 вне `/auth/*` открывает окно входа (`loginPrompt`). Правила, чтобы окно не открывалось пачкой
-(Android 0.8.12, `fix/auth-dialog-loop`; web — GAP, `ANDROID_WEB_PARITY.md`):
+(Android 0.8.12, `fix/auth-dialog-loop`; web `fix/auth-login-prompt`, `api/client.ts` `isBackgroundRequest`,
+`state/loginPromptGate.ts`, `state/pollLoginPause.ts`):
 
 1. **Одно окно на приложение.** Пока форма входа или панель аккаунта на экране, новое не создаётся
-   (Android `SingleWindow` в `AuthDialog`).
+   (Android `SingleWindow` в `AuthDialog`; web — одно состояние `dialogMode` в `UserMenu`).
 2. **«Отмена» = «не сейчас».** Форма закрыта без входа (Отмена, Назад, тап вне окна) — автоматические
    приглашения не открываются, пока пользователь не сделает явное действие, которому нужен вход
    (кнопка аккаунта — открывает окно всегда; генерация, VBook, импорт, экспорт/скачивание, новая книга)
-   или не сменит экран, либо не войдёт (Android `AuthStore.dismissedWithoutLogin` / `noteUserAction`).
+   или не сменит экран, либо не войдёт (Android `AuthStore.dismissedWithoutLogin` / `noteUserAction`;
+   web — те же имена в `authStore`, флаг в `state/loginPromptGate.ts`).
 3. **Фоновые чтения не зовут вход.** 401 на GET, которые клиент делает сам, окна не открывает:
    `/book/:id/{events,version,image-states}` (редактор) и опросы Генератора
    `/book/:id/{generate/progress,generate/stream,progress-stream,agent-status,status,assets-state,layer-config}`.

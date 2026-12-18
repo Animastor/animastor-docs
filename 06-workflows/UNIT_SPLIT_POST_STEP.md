@@ -54,6 +54,16 @@ Return final units array
 
 - `MAX_UNIT_DURATION_SEC = 20` — maximum duration of a single unit (in seconds)
 - `MAX_UNIT_SPLIT_RETRIES = 2` — how many times to retry AI reprompt
+- `MIN_UNIT_DURATION_SEC = 6` — lower bound of a split fragment (2026-12-18)
+
+## Merging short fragments (2026-12-18)
+
+After a split — AI or emergency — `mergeShortFragments(fragments, unit.text)` merges adjacent fragments
+of the same non-dialogue type while one of them is < `MIN_UNIT_DURATION_SEC` and the merged text is
+≤ `MAX_UNIT_DURATION_SEC`. The merged text is a verbatim slice of the original unit (original whitespace).
+Dialogue fragments and fragments with `audio` are never merged. Why: a 446-char narration paragraph
+(≈22 s, «За пределами алгоритмов», ch-a556d0be / sc-6e6b7e02) was cut into 6 units, one per sentence
+(2–6 s: «А тишина даёт ему отдых.»), and got six near-identical frames; now 2 units ≈11 s.
 
 ## Emergency fallback (chain)
 

@@ -4,7 +4,21 @@ All notable changes to Animastor are documented here.
 
 ---
 
+## 2026-12-18
+
+### Выпуск: профиль картинок книги и «Одежда» облика
+
+- Ветки `feat/image-profile-ui` влиты в main: web `d34f819`, Android `38c70fe` (0.8.9 (46)), docs. Web выложен; APK собран
+  `./apk-build.sh release`, на сайт не выложен. Backend, нода и профили книг не менялись.
+- Web: настройки обработчиков, открытые шестерёнкой Генератора на «Изображении» или «Видео», показывали таймаут и профиль
+  промптов аудио; теперь — открытого типа (`SettingsPage.workerTimeout.test.tsx`).
+
 ## 2026-12-17
+
+### Web и Android: профиль картинок книги и «Одежда» облика (`05-frontend/HERO_CARD.md` §6 «Экран рефа A»)
+
+Код влит в main 18.12.2026: web `d34f819` (выложен), Android `38c70fe` (0.8.9 (46), release-APK собран, не выложен). Backend не менялся.
+Статус этапа 4 — `architecture/IMAGE_REFERENCES.md` §3.5, §9.5; паритет — `ANDROID_WEB_PARITY.md`.
 
 ### Референсы изображений, этап 2: профиль книги `reference` (в проде с 2026-12-17: backend `0e73baa6`, gpu-hub v0.4.11)
 

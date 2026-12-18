@@ -6,7 +6,7 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
-### Текст страниц типографики — наложением (ветка `feat/page-text-overlay`, backend `7e7bb2aa`, не влито)
+### Текст страниц типографики — наложением (ветка `feat/page-text-overlay`, backend `7e7bb2aa`, merge `1d2345e1`; не выкачено)
 
 - Решение владельца 18.12.2026 (ответы на §11 разведки `reports/2026-12-18/typography-overlay-recon.md`). Модель
   картинок рисует только фон страницы с пустым местом под надпись. Backend накладывает текст (sharp + Pango) шрифтом из
@@ -21,7 +21,7 @@ All notable changes to Animastor are documented here.
   фон покажется устаревшим; книги не перегенерируются.
 - `book-sync`: устаревают только `scene_assets` типов из `dirty_layers`. Правка `audio.text` больше не делает картинку
   устаревшей.
-- Пакеты (не опубликованы): vbook-runtime 0.14.0, editor 0.16.0, assistant 0.8.0 (пути `text_layer/…`,
+- Пакеты (опубликованы 18.12.2026): vbook-runtime 0.14.0, editor 0.16.0, assistant 0.8.0 (пути `text_layer/…`,
   `text_rendering`), player 0.5.0. Панель «Надпись» на web и Android — следующей задачей (`architecture/ANDROID_WEB_PARITY.md`,
   «Открытые GAP»). Отчёт — `reports/2026-12-18/typography-overlay-impl.md`.
 

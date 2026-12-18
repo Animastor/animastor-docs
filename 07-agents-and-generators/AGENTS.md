@@ -80,6 +80,15 @@ bootstrapWithAgent():
 
 **Output format:** `{ characters: [{ id, name, description, appearance, traits }] }`
 
+**Exact text words (2026-12-18, round 2):** the three passport authors (`characters.md`, `appearance_search.md`,
+`imagined_passport.md`) carry one shared block «Text words, exact — hair colour, body devices, one outfit»
+(sync test `tests/passport-text-words.test.js`): a dictionary of Russian hair colours (русые → light brown /
+ash brown, светло-русые → dark blond, тёмно-русые → medium brown, …; «light blond» is never русые); a device on
+the body and its state («switched-off interface strip behind ear») is a `video_token` of every hero who has it;
+`clothes` is the outfit where the text first describes the hero — a later change («later a station jumpsuit»)
+is not written into the passport. Changes of clothes as looks (`looks[]`, §4a.6 of `VBOOK_FORMAT_V4.md`) are
+not produced by the analysis yet — proposal in `reports/2026-12-18/algorithms-parse-round2.md`.
+
 ### Step 2: Extract Locations
 
 **Purpose:** Extract locations with known characters.
@@ -209,6 +218,19 @@ fills fallback at prompt assembly. Differing fields written to
   `video.action` (also `storyboard_polish.md`, `video_action_polish.md`); retold speech shows its subject
   or the listener; adjacent units are not one frame with another emotion word.
 
+**Rules of 2026-12-18, round 2** (reimport `za_predelami_algoritmov_1797616611326`, sc-a1da2b94: 7 of 9 units
+«yura and svetlana standing together before screens showing volunteer graphs»):
+- **Neighbouring units differ by shot or main subject** (`visuals.md` «Neighbouring units», `storyboard_polish.md`
+  §3); retold speech, thought or data shows what it is about (image, object, place), not the speakers again.
+- **Deterministic check after visuals** — `findRepeatedFrames` (pipeline-steps): word sets of two neighbouring
+  prompts without stop words; a repeat is Jaccard ≥ 0.8 with the same shot, or ≥ 0.95 with any shot. Repeated
+  units the model drew (not fallback frames) go back to the model in **one** repeat request (only those units,
+  `{"units":[{"unit":N,…}]}`); what still repeats is logged as `visual_frames_repeated`. No second retry.
+- **Negative does not forbid the described light:** a negative term of a light class (bright: bright, daylight,
+  sunlight…; dark: dark, dim, night…) is dropped when the same class occurs in the location / scene
+  `environment.lighting` or in the unit's own prompt (`sanitizeNegative(negative, {lighting, prompt})`;
+  reconcile and polish pass the prompt). Time of day is not used. «surprise» joined the abstract words.
+
 **Responsibility split:**
 - `image.prompt` — static composition (who where, how arranged)
 - `video.action` — dynamic change (gestures, movements, camera motion)
@@ -284,6 +306,22 @@ Advancement algorithm:
 4. `agent_sessions.window_data.currentOffset` updated to `nextOffset`.
 5. Next call starts from this position, even if previous buffer was
    longer than actually created scenes.
+
+**Cached scenes (2026-12-18, round 2).** Scenes the model returns beyond the window size go to
+`window_data.cached_scenes` and are processed by the next call without a scene step. They were never matched
+against the source: saved without offsets, they left `currentOffset` where it was, and the next AI window
+analysed the same text again (prologue of `za_predelami_algoritmov_1797616611326`: sc-23d61342 without offsets
+and sc-ad36dec6 856–1400 with one text — the narrator read the paragraph twice). Now:
+- `anchorCachedScenes(sourceText, currentOffset, cached)` (pipeline-runner) matches them from `currentOffset`
+  (`computeSceneCoverage`): the scenes get `source_start/end`, their units get offsets inside the scene
+  (`annotateUnitSpans`, the same as for AI scenes), and `currentOffset` / `coveredEndOffset` /
+  `remaining_text` move past the processed batch. A cache that does not follow the text from `currentOffset`
+  is dropped (`cached_scenes_not_anchored`) — that text goes to the next AI window.
+- **Save guard** (`scene-save-guard.js`, before `createFromAnalysis` / `appendToBook`): a scene without
+  `source_start/end`, one whose range intersects a scene already in the book (or an earlier scene of the
+  batch), or one whose text opens like a saved scene is not saved — log `scene_dropped_on_save`, a progress
+  warning and `window_data.scene_save_warnings`. The first window checks only offsets and overlaps inside
+  the window.
 
 ## Tools Used
 

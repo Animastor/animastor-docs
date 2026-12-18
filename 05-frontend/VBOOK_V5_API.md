@@ -480,10 +480,21 @@
 
 ### 4.4 Сторибоард — `GET /api/v1/scene/:bookId/:chapterId/:sceneId/storyboard`
 
-Юниты, их текст и порядок — из JSON книги (правка в редакторе или ассистентом видна сразу); тайминги
-`start_ms` / `end_ms` — из PG по `unit_id`, только когда аудио сцены готово (иначе пропорционально тексту). У юнита —
-`image {url (с ?v=), state}`. Корень: `duration_sec` (точная длина готового аудио или `null`), `duration_source`.
-GET ничего не пишет. `/timings` — те же правила.
+Юниты, их текст и порядок — из JSON книги (правка в редакторе или ассистентом видна сразу). У юнита —
+`image {url (с ?v=), state}`. Корень: `duration_sec` (точная длина готового аудио или `null`), `duration_source`,
+`timing_mode`. GET ничего не пишет.
+
+**Тайминги юнитов — одни для `/storyboard` (плеер) и `/timings` (редактор)** (`@animastor/player` 0.5.1, 19.12.2026;
+одна функция `sceneTimings`, `05-frontend/PLAYER_STATE.md` «Тайминги юнитов»):
+
+- аудио сцены готово **и** у **каждого** юнита есть строка `image_units` с `end_ms > start_ms` → эти строки (`end_ms`
+  не дальше конца аудио), `timing_mode: "measured"`;
+- иначе — доли длины текста от длительности сцены (готового аудио или черновой оценки), `timing_mode: "proportional"`.
+  Строки частично не используются.
+- `start_ms` / `end_ms` у юнита сторибоарда всегда числа (не `null`); `duration_ms` = `end_ms − start_ms`.
+
+До 0.5.1 `/storyboard` брал строки PG частично и отдавал `start_ms: null` юнитам без строки, а `/timings` в этом случае
+считал доли текста: редактор и плеер расходились (`reports/2026-12-19/player-subtitles-out-of-sync.md`).
 
 ### 4.5 `GET /api/v1/book/:bookId/assets-state`
 

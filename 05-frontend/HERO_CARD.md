@@ -270,6 +270,11 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
   `POST /generate {scope: scenes, layers: ['image'], mode: 'missing'}`: видео само не перегенерируется.
 - Профиль книги — настройки слоя «Изображение»: выбор → `GET image-profile/affected` → подтверждение → `PUT layer-config`. Число не
   получено — сохранить нельзя. Нет `image_profile` в ответе — карточки нет. После смены — ссылка в Генератор, без своей команды.
+- **С 2026-12-18 (backend `feat/image-refs-auto`, не выкачен; `IMAGE_REFERENCES.md` §2, §8.1)** профиль — не настройка: `GET layer-config`
+  отдаёт фактический путь (`image_profile`) и `image_path_reason`; `PUT` с `image_profile` игнорируется. В web и Android 0.8.9 выбор
+  профиля после сохранения возвращается к фактическому значению, `affected` при «смене» — 0. Убрать выбор, показать путь и причину
+  (`no_reference_worker` — «Нет узла для референсов: кадры рисуются по тексту»), оставить выбор режима — GAP обоих фронтов (`ANDROID_WEB_PARITY.md`).
+- Ручная серия без узла для референсов — 409 `no_reference_worker`.
 
 `name` — имя файла кандидата `<id>.wav` (у закреплённого референса — то же имя: `voice.reference.file` =
 `voices/<hero>/<name>`).

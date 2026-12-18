@@ -6,6 +6,15 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### Реф A: подошвы у края — `review`, не брак (ветка `fix/image-refs-feet`)
+
+- Первая серия A на проде (BA, Юра) отклонила оба годных кандидата `feet_cut`: обувь целая, до края 0 и 5 px, в полосу 11 строк
+  попали носки и подошвы с тенью. Решение владельца: если `feet_cut` — единственная проблема и сходство с портретом посчитано,
+  кандидат — `review` с предупреждением `feet_near_edge`, закрепляется кодом, как любой `review`. Без сходства, без лица, два лица — `retry_needed`.
+- API карточки: `check_feet` у кандидата A и у `outfit` облика («Проверьте ступни», `05-frontend/HERO_CARD.md` §6). Фронты — GAP.
+- Узел `animastor-image-ref` (двойник вердикта) не менялся — хвост. Промпт A не менялся. `architecture/IMAGE_REFERENCES.md` §3.5, §5.3.
+  Отчёт — `reports/2026-12-18/image-refs-feet.md`.
+
 ### Экраны автоматических референсов (ветки `feat/image-refs-auto-ui`, не влиты, не выкачены)
 
 Web `7fac6c2`, Android `742bbe7` (0.8.9 (46)) + дополнение владельца 6–8: web/android те же ветки, Android 0.8.10 (47); `ANDROID_WEB_PARITY.md`

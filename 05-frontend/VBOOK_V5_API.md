@@ -243,7 +243,7 @@
 | `playable` | ⇔ `state.audio = ready` | ⇔ готово аудио **или** готова картинка |
 | `duration_sec` | точная длина готового аудио; иначе `null` | длина готового аудио; аудио нет / не готово, картинка готова → `hold_seconds`; не играется → `null` |
 | `audio` | `{url, version}` с `?v=` — только когда аудио готово, иначе `null` | то же |
-| `scene_id`, `storyboard` (URL с `?v=`), `video` (`{url, version}` или `null`) | да | — |
+| `scene_id`, `storyboard` (URL с `?v=<аудио>.<картинки>`, с `@animastor/player` 0.5.2 — `.t<12 hex>`: версия таймингов юнитов сцены, §4.4), `video` (`{url, version}` или `null`) | да | — |
 | `page_id`, `page_kind`, `has_audio`, `hold_seconds` | — | да |
 | `image` | — | URL картинки с `?v=`, если готова; иначе **`null`** |
 | `mode` (0.4.0) | `ready` ⇔ `playable`; иначе `preview`, если оценка длительности по тексту > 0; иначе `none` | `ready` ⇔ `playable`; иначе `preview`, если `page.text` не пуст; иначе `none` |
@@ -495,6 +495,29 @@
 
 До 0.5.1 `/storyboard` брал строки PG частично и отдавал `start_ms: null` юнитам без строки, а `/timings` в этом случае
 считал доли текста: редактор и плеер расходились (`reports/2026-12-19/player-subtitles-out-of-sync.md`).
+
+**Ручные границы — `PUT /api/v1/scene/:bookId/:chapterId/:sceneId/timings`** (`@animastor/player` 0.5.2, 19.12.2026;
+`reports/2026-12-19/apk-0.8.15-and-manual-timings.md`). Тело `{build_id, units: [{unit_id, start_ms, end_ms}]}`:
+
+- в теле **все** юниты сцены, каждый один раз; порядок — из JSON книги (не из тела). Иначе 400 `units_mismatch`
+  (`missing`, `extra`);
+- без промежутков: юнит начинается там, где кончился предыдущий (только у первого может быть отступ от 0); конец дальше
+  аудио обрезается по концу аудио;
+- каждый юнит ≥ **200 мс**, иначе 400 `invalid_timings` (`unit_id`, `start_ms`, `end_ms`, `min_ms`);
+- аудио сцены не готово → 409 `audio_not_ready` (оценку по тексту не сохраняем);
+- при ошибке ничего не пишется. Успех → пишутся все юниты, сцена читается как `measured`; ответ `{units, recalculated:
+  true, timing_mode: "measured"}`.
+
+До 0.5.2 граница, дотянутая до соседа или за него, «лечилась» в юнит 50 мс, а дотянутая до конца аудио — в перекрытие.
+
+**Версия таймингов в `?v=` сторибоарда** (0.5.2): `GET /playback-queue` дописывает к версии сторибоарда `.t<12 hex>` — md5
+строк `image_units` сцены `(unit_id, start_ms, end_ms)` (хост `iu-repo.getSceneTimingTokens`, один запрос на книгу). Ручная
+правка и новая приёмка аудио меняют URL. Плееры сравнивают очередь вместе с этим URL (web `queueSignature`, android
+`queuePlaysDifferently`) и при показе «Плеера» перечитывают сторибоард.
+
+**Новая озвучка после ручной правки:** приёмка `audio_merge` пишет тайминги нового аудио всем юнитам сцены
+(`orchestration-v2/iu-timings.writeUnitTimings`), ручные границы заменяются: к новому аудио они не подходят. Перенос ручных
+границ на новое аудио не делаем.
 
 ### 4.5 `GET /api/v1/book/:bookId/assets-state`
 

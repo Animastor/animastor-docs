@@ -73,6 +73,29 @@
 - **409, которые остались:** `voice_reference_required` (сломанный референс, `reasons`), `auto_exhausted`
   (`character_ids`, `series_per_day`), `voice_description_empty`, `voice_reference_language_unsupported`.
 
+### 0.2a Ручное закрепление главнее автореференса (19.12.2026, нормативно)
+
+Разбор жалобы «закрепил другой голос диктора — генерация звучит старым» (`reports/2026-12-19/voice-pin-not-applied.md`).
+
+- **Синтез читает только `voice.reference` файла героя** — один путь для диктора и героев
+  (`voice-references.js` `referenceInput` → `vref_<sha256[0:32]>.wav` в `LoadAudio` и `input_files` с `sha256`).
+  `origin: 'auto'` синтез не различает; ручное закрепление (`POST …/heroes/:id/voice/reference`) пишет референс без
+  `origin` и с `sha256` выбранного кандидата. Каждая следующая команда аудио — новая или «Перегенерировать» — берёт
+  именно его.
+- **Авто не перезаписывает человека:** `pinAuto` при годном (не устаревшем по §7.1) ручном референсе ничего не пишет
+  (`pinned_by_person`); поздний auto-кандидат остаётся в списке.
+- **Смена закреплённого** → другой `vref_<sha>` → другой `scene_hash` → сцены голоса с готовым аудио в
+  `…/voice/affected` («Перегенерировать N сцен», В9); автозапуска нет.
+- **Кэш воркера — по содержимому:** имя входного файла выводится из `sha256`, воркер скачивает вход каждой задачи
+  заново, сверяет `sha256` и размер и удаляет файл после задачи. Узел Qwen3-TTS (`Qwen3TTSVoiceClonePrompt`) clone
+  prompt не кэширует. Кэша «по имени» нет.
+- **Плеер:** новая версия аудио — новый `?v=` в `GET /playback-queue`. Очередь перечитывается и по событию
+  завершения генерации, и **при каждом показе экрана «Плеер»** (web `@animastor/web-player` 0.3.1, android 0.8.14
+  (51); `05-frontend/PLAYER_STATE.md`). До этого web-плеер, не получивший события (страница «Генератор» закрыта
+  раньше финализации), играл старую версию из кэша медиа — так «перегенерированная» сцена звучала автореференсом.
+- Тесты: backend `orch-v2-integration.test.js` «ручное закрепление поверх auto (narrator | anna)»; web-player
+  `playbackQueueV5.test.ts`, `playOverlay.test.tsx`; android `PlayerQueueRefreshTest`.
+
 ### 0.3 Версии
 
 `@animastor/orchestration` **2.1.0** (без миграции; **2.1.1** — гонка присоединения, без миграции), `@animastor/vbook-runtime` **0.9.0** (`voice.reference.origin`,

@@ -1041,7 +1041,7 @@ animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
   убраны из выбора портрета (§5.2).
 - Не проверено: кадры с массовкой (В14), другие герои и книги (В13).
 
-### 9.10 Референсы во всех книгах: что сделано (18.12.2026, ветки `feat/image-refs-auto`, не влиты, не выкачены)
+### 9.10 Референсы во всех книгах: что сделано (18.12.2026, ветки `feat/image-refs-auto` и `feat/image-refs-auto-ui`, не влиты, не выкачены)
 
 Отчёт: `reports/2026-12-18/image-refs-auto.md`. Решение владельца 18.12.2026: Р1, Р4 (§2, §5.4, §8.1).
 
@@ -1051,6 +1051,7 @@ animastor-backend `8f7b413` (пакеты) + `6d7f426` (backend).
 | gpu-hub v0.4.12 | `profiles` в claim и beacon backend; пин воркера в `artifacts.lock.json` — после merge воркера |
 | `@animastor/orchestration` 2.4.0 | claim по `input.requires_profile` (не опубликован; backend пока на `file:`) |
 | backend | фактический путь книги, `capabilities.profiles` / `profiles_seen`, герои по тексту вместо 409, `no_reference` в `image-states`, причины в прогрессе |
+| web и Android (`feat/image-refs-auto-ui`) | Настройки: без выбора профиля, режим «Качество / Черновик», строка «Путь книги: …». Генератор: та же строка и «По тексту: имя — причина» по `image_refs_text`. Карусель: `no_reference` — «без референса», не «Устарело» и без приглушения. 409 `no_reference_worker` — свой текст. Web `7fac6c2` (vitest 1071/0, tsc OK), Android `742bbe7` 0.8.9 (46) (`testDebugUnitTest` 614/0, `./apk-build.sh release` OK); общая фикстура `imageProfile.fixture.json` |
 
 - Обновление ноды: установщик 0.2.20 подхватывает новый бандл воркера той же версии установщика self-update'ом
   `installer-content` (sha256 установщика на хабе ≠ записанного) — если sha256 записан (self-update с 0.2.16, `curl` с 0.2.18).

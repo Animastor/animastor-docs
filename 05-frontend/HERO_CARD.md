@@ -270,11 +270,15 @@ Backend шага 4 сделан 18.11 (ветка `feat/vbook-v4`, не выка
   `POST /generate {scope: scenes, layers: ['image'], mode: 'missing'}`: видео само не перегенерируется.
 - Профиль книги — настройки слоя «Изображение»: выбор → `GET image-profile/affected` → подтверждение → `PUT layer-config`. Число не
   получено — сохранить нельзя. Нет `image_profile` в ответе — карточки нет. После смены — ссылка в Генератор, без своей команды.
-- **С 2026-12-18 (backend `feat/image-refs-auto`, не выкачен; `IMAGE_REFERENCES.md` §2, §8.1)** профиль — не настройка: `GET layer-config`
-  отдаёт фактический путь (`image_profile`) и `image_path_reason`; `PUT` с `image_profile` игнорируется. В web и Android 0.8.9 выбор
-  профиля после сохранения возвращается к фактическому значению, `affected` при «смене» — 0. Убрать выбор, показать путь и причину
-  (`no_reference_worker` — «Нет узла для референсов: кадры рисуются по тексту»), оставить выбор режима — GAP обоих фронтов (`ANDROID_WEB_PARITY.md`).
-- Ручная серия без узла для референсов — 409 `no_reference_worker`.
+- **С 2026-12-18 (`feat/image-refs-auto-ui`; `IMAGE_REFERENCES.md` §2, §8.1)** профиль — не настройка: `GET layer-config`
+  отдаёт фактический путь (`image_profile`) и `image_path_reason`; `PUT` с `image_profile` игнорируется. Выбора «По описанию / По
+  референсам» нет: в настройках слоя и Генераторе показана строка «Путь книги: по референсам» или «Путь книги: по тексту: нет ноды
+  с Edit-2511` (web `7fac6c2`, Android `742bbe7`). Остаётся режим «Качество / Черновик»: `PUT` шлёт только `image_reference_mode`,
+  `affected` — только с `image_reference_mode`; число устаревающих картинок и подтверждение — как выше.
+- Ручная серия без узла для референсов — 409 `no_reference_worker` с понятным текстом (web и Android).
+- Прогресс Генератора (строка «Изображения»): «По тексту: Светлана — одежда не описана» и другие причины `image_refs_text`
+  (`auto_failed`, `auto_exhausted`, `reference_broken`, неизвестная). Карусель: `no_reference` из `image-states` — обычная картинка
+  без приглушения, плашка «без референса» / «Модуль N · без референса» (`VBOOK_V5_API.md` §4.6, §5).
 
 `name` — имя файла кандидата `<id>.wav` (у закреплённого референса — то же имя: `voice.reference.file` =
 `voices/<hero>/<name>`).

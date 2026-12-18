@@ -6,6 +6,25 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### Текст страниц типографики — наложением (ветка `feat/page-text-overlay`, backend `a1ed5afa`, не влито)
+
+- Решение владельца 18.12.2026 (ответы на §11 разведки `reports/2026-12-18/typography-overlay-recon.md`). Модель
+  картинок рисует только фон страницы с пустым местом под надпись. Backend накладывает текст (sharp + Pango) шрифтом из
+  набора OFL (8 шрифтов) и кэширует итог `{book}__pages_{pg}_page.t<h12>.png`. Плеер, экспорт видео, сторибоард и
+  `image-states` берут итог. `architecture/VBOOK_FORMAT_V5.md` §4.1, §6.2, §6.4, **§6.5** (новый), §8;
+  `05-frontend/VBOOK_V5_API.md` §3, §4.2, §4.6.
+- Поля страницы `text_layer` (font, weight, italic, size, zone, align, color, effect) и `text_rendering` (`null` |
+  `overlay` | `model`). Профили картинок: блок `pages` (`text_rendering` по языку: ru → overlay, en → model_strict,
+  default → overlay; `background_negative`). `model_strict` в этом выпуске читается как overlay. Переключателя на книгу
+  нет.
+- Хэш картинки страницы `overlay` — без текста и слоя, но с зоной. Правка текста фон не перерисовывает. У старых страниц
+  фон покажется устаревшим; книги не перегенерируются.
+- `book-sync`: устаревают только `scene_assets` типов из `dirty_layers`. Правка `audio.text` больше не делает картинку
+  устаревшей.
+- Пакеты (не опубликованы): vbook-runtime 0.14.0, editor 0.16.0, assistant 0.8.0 (пути `text_layer/…`,
+  `text_rendering`), player 0.5.0. Панель «Надпись» на web и Android — следующей задачей (`architecture/ANDROID_WEB_PARITY.md`,
+  «Открытые GAP»). Отчёт — `reports/2026-12-18/typography-overlay-impl.md`.
+
 ### Окно входа не открывается пачкой (ветка `fix/auth-dialog-loop`, Android 0.8.12 (49))
 
 - Симптом (Android, неавторизованный, экран «Генератор»): окно входа мигало и открывалось снова, «Отмена» его не закрывала.

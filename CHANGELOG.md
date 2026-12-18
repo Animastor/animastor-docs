@@ -6,6 +6,15 @@ All notable changes to Animastor are documented here.
 
 ## 2026-12-18
 
+### «Проверьте ступни» у рефа A (ветка `feat/hero-check-feet`, web и Android)
+
+- `HERO_CARD.md` §6: кандидат A с `check_feet: true` — жёлтая строка «Проверьте ступни: подошвы у края кадра» вместо вердикта
+  «не прошёл»; закреплённый реф A с `outfit.check_feet: true` — та же пометка и подсказка «Если ноги обрезаны, создайте новые
+  варианты». Ключи `hero_feet_note`, `hero_outfit_feet_hint` (ru/en); без поля — ничего. Общая фикстура `imageProfile.fixture.json`.
+- `ANDROID_WEB_PARITY.md`: GAP `check_feet` (обе платформы) → FIXED. Web `86a707c` (merge `3863020`), выложен 18.12.2026;
+  Android `86a567d` (merge `d49526c`), 0.8.11 (48), APK собран, не выложен. На устройстве и с живым backend не проверено.
+  Отчёт — `reports/2026-12-18/hero-check-feet.md`.
+
 ### Реф A: подошвы у края — `review`, не брак (ветка `fix/image-refs-feet`)
 
 - Первая серия A на проде (BA, Юра) отклонила оба годных кандидата `feet_cut`: обувь целая, до края 0 и 5 px, в полосу 11 строк

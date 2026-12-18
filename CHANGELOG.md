@@ -25,10 +25,10 @@ All notable changes to Animastor are documented here.
 - **Паспорт:** правила `appearance_search.md` / `characters.md` — `clothes_quote` (своя фраза об одежде), устройство на
   теле (полоска интерфейса) — во внешность и `video_tokens` (`28844094`); пример диктора нейтральный.
   `architecture/VBOOK_FORMAT_V4.md` (провенанс, диктор).
-- **Пакеты — ветка `fix/algorithms-parse-packages` (`56293db7`), не влита:** `@animastor/ai-analysis` 0.5.1 —
-  `provenance.clothes` по `clothes_quote`; `@animastor/vbook-runtime` 0.14.1 — нейтральный голос диктора по
-  умолчанию (было «slightly melancholic … philosophical tone» для каждой русской книги). Нужны публикация в npm и
-  обновление `backend/package-lock.json` (`tests/packages-published.test.js`).
+- **Пакеты опубликованы (владелец, 18.12.2026):** `@animastor/ai-analysis` 0.5.1 — `provenance.clothes` по
+  `clothes_quote`; `@animastor/vbook-runtime` 0.14.1 — нейтральный голос диктора по умолчанию (было «slightly
+  melancholic … philosophical tone» для каждой русской книги). Backend берёт их из registry: `5fe2337d`
+  (package.json/lock), merge ветки `fix/algorithms-parse-packages` → `4e471588`. Не выкачено.
 - Формат v5 не менялся (`unit.image.style` остаётся необязательным полем, правка человека по-прежнему главнее).
   Обложка с темой книги — только предложение (отчёт, п. 7).
 

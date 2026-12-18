@@ -130,7 +130,7 @@ source.txt               необязателен (исходный текст �
 **Диктор.** Id фиксирован — `narrator`; `role: "narrator"` обязателен у него и запрещён у остальных. Файл создаётся
 импортом TXT и созданием пустой книги. Удалить диктора нельзя (409 `narrator_required`). Резервное чтение
 `bible.narrator.voice.instruction` (`audio/segments.js`) удаляется.
-Голос диктора по умолчанию (`vbook-runtime` `lazy-book/draft.js` `defaultNarrator`) — **нейтральный** (с 0.14.1 — на 18.12.2026 не опубликован,
+Голос диктора по умолчанию (`vbook-runtime` `lazy-book/draft.js` `defaultNarrator`) — **нейтральный** (с 0.14.1,
 18.12.2026): «A mature male voice, medium-low pitch, clear and even texture. Native <Lang> pronunciation.» /
 «Calm, neutral narration at an even, moderate pace, with clear articulation.». До этого — «…slightly melancholic» /
 «…philosophical tone» для каждой русской книги; анализ голос диктора не пишет. Только новые книги.
@@ -174,7 +174,7 @@ lines», «frown line», «reading glasses», «walking cane», «a habitual fro
 дословная цитата текста; `source_offset` — целое ≥ 0, смещение цитаты в `source.txt`; `confidence` — 0..1.
 `origin` обязателен, остальное — по наличию. `clothes.quote` — фраза об одежде («Одевалась просто и
 практично: свободный свитер…»), если поиск внешности дал `clothes_quote` и она найдена в тексте
-(`ai-analysis` 0.5.1 — на 18.12.2026 не опубликован, backend ставит 0.5.0); иначе — цитата внешности, как раньше (одна фраза часто описывает и то и другое).
+(`ai-analysis` 0.5.1, 18.12.2026); иначе — цитата внешности, как раньше (одна фраза часто описывает и то и другое).
 Устройство или знак на теле (полоска интерфейса за ухом и её состояние, имплант, татуировка) — `appearance` и
 `video_tokens`, не `clothes` (правила `appearance_search.md`, `characters.md`). Нет блока или нет записи поля — поле из текста (книги до 29.11 и книги
 с выключенным флагом). На генерацию провенанс не влияет: резолвер облика (§4a.5) и `scene.resolved_looks` читают

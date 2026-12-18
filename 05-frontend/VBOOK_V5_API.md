@@ -200,12 +200,20 @@
 
 | Метод, путь | Тело | Ответ | Что устаревает |
 |---|---|---|---|
-| `PATCH /api/v1/book/:bookId/pages/:pageId` | `{ "fields": { "text"?, "style"?, "image.prompt"?, "audio.text"?, "audio.voice"?, "audio"?: null, "hold_seconds"? } }` | `200 { saved, book_id, page_id, page, dirty_scenes }`; `400 invalid_page_field { field, message }`; `404 page_not_found` | `text`, `style`, `image.prompt` → картинка; `audio.text`, `audio.voice`, `audio: null` → аудио; `hold_seconds` → ничего |
+| `PATCH /api/v1/book/:bookId/pages/:pageId` | `{ "fields": { "text"?, "style"?, "image.prompt"?, "audio.text"?, "audio.voice"?, "audio"?: null, "hold_seconds"?, "text_layer"?, "text_rendering"? } }` | `200 { saved, book_id, page_id, page, dirty_scenes }`; `400 invalid_page_field { field, message }` (`field` и для слоя: `text_layer.font`, …); `404 page_not_found` | режим `overlay` (по умолчанию): `style`, `image.prompt`, `text_layer.zone`, `text_rendering` → картинка (фон); `text` и остальные поля `text_layer` → ничего. Режим `model`: `text`, `style`, `image.prompt` → картинка. `audio.text`, `audio.voice`, `audio: null` → аудио; `hold_seconds` → ничего |
 | `POST /api/v1/book/:bookId/cover` | `{ "title": "…", "author"?: "…" }` | `201 { saved, book_id, page }`; `400 title_required`; `409 cover_exists { page_id }` | новая страница: картинка и аудио |
 | `DELETE /api/v1/book/:bookId/cover` | — | `200 { saved, book_id, page_id, cleanup: { complete, failed_steps } }`; `404 cover_not_found` | файлы обложки удаляются (как у удалённой сцены) |
 | `POST /api/v1/book/:bookId/chapters/:chapterId/title-page/rebuild` | — | `200 { saved, chapter_id, created, page, dirty_scenes }`; `404 chapter_not_found`; `409 no_title_page` | картинка и/или аудио, если текст изменился |
 
-- Правка `text` или `style` без своего `image.prompt` пересобирает промпт по шаблону.
+- **Текст страниц — наложением** (`architecture/VBOOK_FORMAT_V5.md` §6.5, 18.12.2026). `image.prompt` — промпт фона,
+  без текста. Правка `text` промпт не трогает. `style` или новая зона без своего `image.prompt` пересобирают промпт,
+  только если он был авто; свой промпт остаётся.
+- `text_layer` — объект полей поверх текущего слоя: `font` (`pt-serif`, `pt-sans`, `old-standard`,
+  `cormorant-garamond`, `playfair`, `lora`, `alegreya`, `ruslan`), `weight` (`regular` | `bold`), `italic`, `size`
+  (`"auto"` | 0.02–0.2 высоты), `zone` (`top` | `center` | `bottom`), `align` (`left` | `center` | `right`), `color`
+  (`"auto"` | `#rrggbb`), `effect` (`auto` | `none` | `shadow` | `plate`). `null` — умолчания вида. В ответе `page.text_layer`
+  всегда полный.
+- `text_rendering`: `null` (по профилю языка книги), `"overlay"`, `"model"` (текст пишет модель картинок).
 - `audio.text` сохраняется как введён. `audio: null` — страница без озвучки; `audio.text` её возвращает (голос
   `narrator`).
 - `hold_seconds`: `null` или число секунд (0, 600]; длительность страницы без аудио, по умолчанию 5 с.
@@ -216,7 +224,8 @@
 - Название главы — поле **`title`** (в `PATCH …/scene/:ch/:sc` — `title`; старое `chapter_title` пока принимается и
   пишется в `title`).
 - Ассистент правит страницы путями `/pages/<page_id>/<поле>` (`text`, `audio/text`, `audio/voice`, `audio`,
-  `style`, `image/prompt`, `hold_seconds`).
+  `style`, `image/prompt`, `hold_seconds`, `text_layer/<font|weight|italic|zone|align|color|effect>`, `text_layer`,
+  `text_rendering`).
 
 ## 4. Плеер
 
@@ -457,7 +466,9 @@
 
 - `GET /api/v1/scene/:bookId/:chapterId/:sceneId/audio` — mp3 элемента (для страниц `chapterId = _pages`).
 - `GET /api/v1/scene/:bookId/_pages/:pageId/image` — картинка страницы по точному имени
-  (`{book}__pages_{pg}_page.png`); для сцены — картинка первого юнита, у которого она есть.
+  (`{book}__pages_{pg}_page.png`); у страницы `overlay` — итог с текстом (`{book}__pages_{pg}_page.t<h12>.png`,
+  рисуется при первом запросе; не вышло — фон). Новый текст — новый файл и новый ETag. Для сцены — картинка первого
+  юнита, у которого она есть.
 - `GET /api/v1/iu-image/:bookId/:chapterId/:sceneId/:unitId` — картинка юнита по точному имени.
 - Картинки отдаются с `ETag`, `Last-Modified`, `Cache-Control`; `If-None-Match` с тем же ETag → `304`; файла нет →
   `404`. Брать URL из очереди / сторибоарда (с `?v=`), не собирать самим.
@@ -498,6 +509,8 @@ pending, missing, none}}`, `scenes {…}`, `pages {…}`. `audio_placeholder` и
 - `items` — сцены и страницы в порядке генерации (`playback_order`); страница — пара `_pages` / `page_id`, модуль `page`.
   Элемент без картинок — `units: {}`.
 - Источник — та же готовность (§1), только слой `image`: аудио и видео не считаются. Путей и имён файлов в ответе нет.
+- Страница `overlay` (`architecture/VBOOK_FORMAT_V5.md` §6.5): `state` — состояние фона; `version` — версия итога (фон +
+  текст и слой). Новый текст оставляет `ready` и меняет `version`; новая зона даёт `stale`.
 - `state`: `ready`; `stale` — картинка есть, данные кадра с тех пор изменились (или генерация её не принимала); `missing` —
   принята для текущих данных, файла нет; `pending` — картинки нет. Устаревшая запись без файла — тоже `pending`.
   `no_reference` (с 2026-12-18, ветка `feat/image-refs-auto`, не выкачено) — картинка нарисована по тексту за неимением узла для

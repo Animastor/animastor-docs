@@ -113,6 +113,9 @@ source.txt
   "audio": { "voice": "narrator", "text": "Глава первая. Земля." },
   "style": "soviet_book_page",
   "image": { "prompt": "…" },
+  "text_layer": { "font": "pt-serif", "weight": "bold", "italic": false, "size": "auto",
+                  "zone": "center", "align": "center", "color": "auto", "effect": "auto" },
+  "text_rendering": null,
   "hold_seconds": null,
   "source_start": 1200, "source_end": 1219
 }
@@ -125,7 +128,9 @@ source.txt
 | `text` | да | текст на картинке |
 | `audio` | нет | `null` — страница без озвучки. `audio.text` может отличаться от `text` (у обложки — §4.4). Правило текста для голоса (решения 18–19): строки соединяются пробелом или точкой, строка капсом — в обычном регистре, римские цифры как есть; `text` — дословно |
 | `style` | да | типографский стиль (`soviet_book_page`, …); у сцен такие стили запрещены |
-| `image.prompt` | да | собирается `buildTypographyPagePrompt` (текст дословно) |
+| `image.prompt` | да | промпт **фона** страницы (§6.5): `pageBackgroundPrompt(kind, style, zone)`, без текста страницы. До 18.12.2026 — типографский промпт с текстом (`buildTypographyPagePrompt`); такие промпты читаются как авто |
+| `text_layer` | нет | как текст накладывается на фон (§6.5); нет поля или `null` → умолчания вида страницы |
+| `text_rendering` | нет | `null` — как велит профиль картинок для языка книги; `"overlay"` / `"model"` — выбор для этой страницы (§6.5) |
 | `video.action` | нет | **зарезервировано** (решение 16). Нет поля или пусто → статичная страница (ffmpeg). В v5 импорт и редактор его не создают; если пришло в файле — сохраняется, валидатор даёт предупреждение «анимация страниц пока не поддерживается», генерация всё равно статичная |
 | `hold_seconds` | нет | длительность без аудио; `null` → глобальная настройка `page_hold_seconds` = **5** |
 | `source_start/end` | нет | смещения строки заголовка в `source.txt` |
@@ -238,10 +243,10 @@ cover → для каждой главы по chapters_order: [part.title_page �
 
 | Слой | Страница |
 |---|---|
-| Картинка | одна `iu_image` (`unit_key: "page"`), ветка страницы `prompt-builder.js` `buildPagePrompt`: `image.prompt` как есть + quality, если нет «image quality:», + «text on the page», если промпт не содержит текста страницы (без профилей, паспортов, окружения) |
+| Картинка | одна `iu_image` (`unit_key: "page"`), ветка страницы `prompt-builder.js` `buildPagePrompt(page, mode)` (без профилей, паспортов, окружения). Режим `overlay` (§6.5): модель рисует фон — runtime `pagePromptFor(page, 'overlay')` + quality; негатив `pages.background_negative` профиля. Режим `model`: как до 18.12.2026 — промпт + quality, если нет «image quality:», + «text on the page», если промпт не содержит текста страницы |
 | Аудио | если `audio` не `null`: голос `audio.voice` (обычно narrator, референс голоса — как у сцен), текст `audio.text`, тот же путь коротких реплик (§6.3), `audio_merge` → mp3 страницы. IU-тайминги для страниц не пишутся (их читает только плеер сцен) |
 | Видео | **GPU нет.** При склейке (`video-merge`, экспорт «Сохранить видео») клип = png + длительность mp3 страницы, иначе `hold_seconds` / `page_hold_seconds` (5 с); ffmpeg локально. Будущее: страница с `video.action` → GPU (`video_group` в `video-ports`, так как пара `_pages`/`page_id` уже годится для хранения); не в v5 |
-| Плеер | показывает png страницы на ту же длительность (§5.1) |
+| Плеер | показывает png страницы на ту же длительность (§5.1); страница `overlay` — итог с текстом (§6.5) |
 
 Страница без картинки при склейке получает чёрный кадр той же длительности, а не выпадает. Так же — сцена без видео (баг разведки §B.4: видео сейчас уезжает от звука). Пропуск логируется.
 
@@ -265,9 +270,73 @@ cover → для каждой главы по chapters_order: [part.title_page �
 
 ### 6.4 Инвалидация
 
-`text`, `style`, `image.prompt` → картинка страницы dirty. `audio.text`, `audio.voice` → аудио dirty. Длительность клипа берётся при склейке, отдельной инвалидации не нужно.
+`text`, `style`, `image.prompt` → картинка страницы dirty (режим `model`). Режим `overlay` (§6.5): `style`, `image.prompt`, `text_layer.zone`, смена `text_rendering` → картинка; `text` и остальные поля `text_layer` — ничего (текст накладывается при чтении). `audio.text`, `audio.voice` → аудио dirty. Длительность клипа берётся при склейке, отдельной инвалидации не нужно.
 
 Сделано в шаге 3: таблица полей страницы — `backend/src/services/page-dirty.cjs` (рядом с реестром сцен `@animastor/generation` dirtyGrammar, который страниц не знает; так не нужен выпуск пакета); `book-diff` добавляет грязные записи `_pages` / `page_id`, `book-sync` находит страницу для хэша. Оркестрация v2 решает «готово для текущего содержимого» по хэшу при планировании, и хэши с этим правилом согласованы: хэш аудио страницы — от workflow озвучки (`audio.text` + голос), хэш картинки — от промпта плюс `text` и `style` (картинка устаревает и при правке стиля, оставившей промпт прежним). `hold_seconds` слоёв не трогает. PATCH-маршруты страниц — шаг 4.
+
+### 6.5 Текст страниц (наложение, 18.12.2026)
+
+Решение владельца 18.12.2026 (разведка `reports/2026-12-18/typography-overlay-recon.md`, ответы на §11). Модель картинок
+плохо пишет русский текст. Поэтому модель рисует только **фон** страницы с пустым местом под надпись, а backend
+накладывает текст сам: sharp + Pango, шрифты из набора OFL в образе backend.
+
+**Режим** (`page.text_rendering` → профиль): у страницы `"overlay"` или `"model"` — так и будет; `null` — по
+профилю картинок, который рисует книгу (`ai/profiles/image/<profile>.json`, блок `pages`):
+
+```json
+"pages": {
+  "text_rendering": { "ru": "overlay", "en": "model_strict", "default": "overlay" },
+  "background_negative": "text, letters, words, typography, caption, title, watermark, signature, logo"
+}
+```
+
+Нет языка и нет `default` → `overlay`. `model_strict` (модель пишет, OCR проверяет) в этом выпуске читается как
+`overlay`: проверки OCR ещё нет. Профиль — путь книги: по референсам — профиль Edit-workflow режима книги
+(`qwen-image-edit`), по описанию — профиль коннектора картинок (`qwen-image`). Переключателя на книгу нет, только на
+страницу.
+
+**Слой текста** `text_layer`:
+
+| Поле | Значения | Умолчание |
+|---|---|---|
+| `font` | `pt-serif`, `pt-sans`, `old-standard`, `cormorant-garamond`, `playfair`, `lora`, `alegreya`, `ruslan` | по стилю: `soviet_book_page`, `book_style` → `pt-serif`; `typography_only` → `pt-sans`; эпиграф — `cormorant-garamond` |
+| `weight` | `regular`, `bold` | `bold`; эпиграф — `regular` |
+| `italic` | `true`, `false` | `false`; эпиграф — `true` |
+| `size` | `"auto"` или доля высоты страницы [0.02, 0.2] | `"auto"`: наибольший кегль, при котором текст входит в зону (не больше потолка вида) |
+| `zone` | `top`, `center`, `bottom` | `center`; обложка — `top` |
+| `align` | `left`, `center`, `right` | `center`; эпиграф — `right` |
+| `color` | `"auto"` или `#rrggbb` | `"auto"`: тёмный на светлой зоне, светлый на тёмной |
+| `effect` | `auto`, `none`, `shadow`, `plate` | `auto`: пёстрая зона или цвет без контраста → плашка, иначе тень |
+
+Неизвестный шрифт или поле — предупреждение валидатора, рисуется умолчание. Неверное значение остальных полей —
+ошибка. Текст делится на блоки по пустой строке: первый — главный (у обложки — название), остальные мельче (автор,
+подпись эпиграфа).
+
+**Фон.** Авто-промпт: `pageBackgroundPrompt(kind, style, zone)` — основа вида без слова «typography»
+(`book cover background illustration`, …), стиль, `vertical full-page composition`, `empty area for title in <zone>, no
+text, no letters`. Запрет текста стоит и в позитиве, потому что на cfg 1.0 (черновой режим) негатив не действует.
+Свой промпт человека: без блока `text on the page: "…"` и с той же фразой о пустом месте, если в нём нет «no text».
+Негатив — `pages.background_negative` профиля, на обоих путях (по описанию и по референсам).
+
+**Хэш картинки** (orchestration v2, `image-ports`): `overlay` — workflow фона + `{style, text_rendering: overlay,
+zone}`, без `text` и `text_layer`; `model` — как раньше (workflow + `{text, style}`). Старые страницы в `overlay`
+получают новый хэш: их фоны покажутся устаревшими. Сами книги не перегенерируются.
+
+**Итог** (`backend/src/image/page-composite.js`, `page-text-render.js`): файл `{book}__pages_{pg}_page.t<h12>.png`, где
+h12 = sha256(версия фона + `renderKey`: версия отрисовщика, набор шрифтов, вид, текст, слой). Строки в `scene_assets`
+у итога нет. Он рисуется при первом чтении (≈0,1–0,3 с), пишется через `.part` → rename, старые итоги страницы
+удаляются. Его отдают readiness (`overlay`: файл и версия итога), плеер (`/image`), экспорт видео (`book-timeline`) и
+сторибоард (под именем фона; сами `*.t*.png` в архив не идут). Удаление страницы или книги удаляет и итоги (тот же
+префикс имени).
+
+**Правка.** Текст не пересобирает промпт: новая надпись видна сразу, фон не перерисовывается. Стиль или новая зона
+пересобирают промпт, только если он был авто (`rebuiltPagePrompt`); свой промпт человека остаётся. Устаревание
+`scene_assets` в `book-sync` — только типов слоёв из `dirty_layers` (картинка: `image`, `video`, `storyboard`,
+`preview`, `manifest`; аудио: `audio`, `video`, `subtitle`, `manifest`). Поэтому правка `audio.text` не делает картинку
+устаревшей. Черновик без фона — как был (`preview_text`).
+
+Шрифты — неизменённые TTF из google/fonts с `OFL.txt` (`backend/assets/fonts/`, `THIRD_PARTY_NOTICES.md`). Переменные
+шрифты (Cormorant, Playfair, Lora, Alegreya) выбирают Bold через `fontfile` (проверено в образе backend).
 
 ## 7. Детектор структуры (шаг 1, отдельно от формата)
 
@@ -280,7 +349,7 @@ cover → для каждой главы по chapters_order: [part.title_page �
 ## 8. Ассистент и редактор
 
 - Ассистент адресует страницы по id: `/pages/<page_id>/<поле>`; редактируемые поля — `text`, `audio.text`, `style`, `image.prompt`, `hold_seconds`. Пути сцен (`/chapters/<i>/scenes/<j>`) после удаления обложки и титулов сдвинутся — правило в промпте переписать.
-- Редактор: страница правится отдельной панелью (текст, текст для голоса, стиль, промпт). Действие «Добавить обложку» для книги без неё (§4.4). Добавление главы в редакторе пишет только `chapters_order`.
+- Редактор: страница правится отдельной панелью (текст, текст для голоса, стиль, промпт; надпись — `text_layer`, §6.5; панель «Надпись» на фронтах — следующая задача). Действие «Добавить обложку» для книги без неё (§4.4). Добавление главы в редакторе пишет только `chapters_order`.
 
 Сделано в шаге 4 (backend): `PATCH /api/v1/book/:bookId/pages/:pageId` `{ fields: { text, style, image.prompt,
 audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:bookId/cover` `{ title, author? }`
@@ -289,6 +358,11 @@ audio.text, audio.voice, audio: null, hold_seconds } }` и `POST /api/v1/book/:b
 `book-diff`. Ассистент: пути `/pages/<page_id>/<поле>` (поля `text`, `audio/text`, `audio/voice`, `audio` = null,
 `style`, `image/prompt`, `hold_seconds`; страница не добавляется и не удаляется патчем) — с той же пересборкой
 промпта. Правило про пути в промпте ассистента — шаг 6 (§10.6): промпт v5 и карта книги (подпись → путь).
+
+С 18.12.2026 (§6.5): PATCH принимает ещё `text_layer` (объект полей поверх текущего слоя; `null` — умолчания) и
+`text_rendering`. Правка `text` промпт больше не пересобирает; `style` и новая зона пересобирают только авто-промпт.
+Ассистент (0.8.0): пути `text_layer/<font|weight|italic|zone|align|color|effect>`, `text_layer` = null,
+`text_rendering` — с той же проверкой (runtime `patchTextLayer`).
 
 ## 9. Удаляется
 
